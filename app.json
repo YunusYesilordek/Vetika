@@ -1,0 +1,71 @@
+{
+  "expo": {
+    "name": "Vetika",
+    "slug": "vetika",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.vetika.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Yakınınızdaki veteriner kliniklerini görebilmek için konum izninize ihtiyacımız var.",
+        "NSLocationAlwaysUsageDescription": "Yakınınızdaki veteriner kliniklerini görebilmek için konum izninize ihtiyacımız var."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "package": "com.vetika.app",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "config": {
+        "googleMaps": {
+          "apiKey": "YOUR_GOOGLE_MAPS_API_KEY"
+        }
+      },
+      "enableProguardInReleaseBuilds": true,
+      "enableShrinkResources": true,
+      "allowBackup": false,
+      "targetSdkVersion": 33,
+      "minSdkVersion": 21,
+      "buildToolsVersion": "33.0.0",
+      "compileSdkVersion": 33,
+      "extraProguardRules": "-keep class com.vetika.app.** { *; }"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Yakınınızdaki veteriner kliniklerini görebilmek için konum izninize ihtiyacımız var."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableProguardInReleaseBuilds": true,
+            "enableShrinkResources": true,
+            "useLegacyPackaging": false
+          }
+        }
+      ]
+    ]
+  }
+}

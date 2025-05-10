@@ -1,0 +1,47 @@
+{
+  "cli": {
+    "version": ">= 5.9.1"
+  },
+  "build": {
+    "preview": {
+      "android": {
+        "buildType": "apk",
+        "image": "latest",
+        "env": {
+          "ANDROID_NDK_HOME": "/opt/android-ndk"
+        },
+        "gradleCommand": ":app:assembleRelease",
+        "developmentClient": false,
+        "distribution": "internal",
+        "android": {
+          "buildType": "apk",
+          "gradleCommand": ":app:assembleRelease",
+          "autoIncrement": true,
+          "env": {
+            "ANDROID_NDK_HOME": "/opt/android-ndk"
+          }
+        }
+      }
+    },
+    "production": {
+      "android": {
+        "buildType": "app-bundle",
+        "image": "latest",
+        "env": {
+          "ANDROID_NDK_HOME": "/opt/android-ndk"
+        },
+        "gradleCommand": ":app:bundleRelease",
+        "developmentClient": false,
+        "distribution": "store",
+        "android": {
+          "buildType": "app-bundle",
+          "gradleCommand": ":app:bundleRelease",
+          "autoIncrement": true,
+          "env": {
+            "ANDROID_NDK_HOME": "/opt/android-ndk"
+          }
+        }
+      }
+    }
+  }
+} 
