@@ -4,6 +4,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { AppNavigationProp, RootStackParamList } from '../../navigation/types';
+import { COLORS } from '../../constants/theme';
 
 const PetPhotoScreen = () => {
   const [image, setImage] = useState<string | null>(null);
@@ -57,12 +58,12 @@ const PetPhotoScreen = () => {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={24} color="#00B69B" />
+          <Ionicons name="arrow-back" size={24} color={COLORS.primary} />
         </TouchableOpacity>
         <Text style={styles.stepText}>5/6</Text>
       </View>
 
-      <Text style={styles.title}>{petName} için{'\n'}bir fotoğraf seçin</Text>
+      <Text style={styles.title}>{petName} için bir fotoğraf seçin</Text>
 
       <View style={styles.card}>
         <View style={styles.photoContainer}>
@@ -103,7 +104,7 @@ const PetPhotoScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#00B69B',
+    backgroundColor: COLORS.primary,
   },
   header: {
     flexDirection: 'row',
@@ -190,18 +191,19 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   nextButton: {
-    backgroundColor: '#FFE5E5',
+    backgroundColor: COLORS.primary,
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
     marginTop: 'auto',
     marginBottom: 20,
+    opacity: 1,
   },
   nextButtonDisabled: {
-    opacity: 0.7,
+    opacity: 0.5,
   },
   nextButtonText: {
-    color: '#333333',
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },

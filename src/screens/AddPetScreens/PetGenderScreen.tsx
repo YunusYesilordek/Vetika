@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from 'react-na
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppNavigationProp, RootStackParamList } from '../../navigation/types';
+import { COLORS } from '../../constants/theme';
 
 const genderOptions = [
   {
@@ -41,12 +42,12 @@ const PetGenderScreen = () => {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={24} color="#00B69B" />
+          <Ionicons name="arrow-back" size={24} color={COLORS.primary} />
         </TouchableOpacity>
         <Text style={styles.stepText}>3/6</Text>
       </View>
 
-      <Text style={styles.title}>{petName} hangi{'\n'}cinsiyetten?</Text>
+      <Text style={styles.title}>{petName}'ın cinsiyeti nedir?</Text>
 
       <View style={styles.card}>
         <View style={styles.optionsContainer}>
@@ -61,13 +62,6 @@ const PetGenderScreen = () => {
             </TouchableOpacity>
           ))}
         </View>
-
-        <TouchableOpacity 
-          style={styles.nextButton}
-          onPress={() => handleGenderSelect('unknown')}
-        >
-          <Text style={styles.nextButtonText}>İleri</Text>
-        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -76,7 +70,7 @@ const PetGenderScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#00B69B',
+    backgroundColor: COLORS.primary,
   },
   header: {
     flexDirection: 'row',
@@ -131,19 +125,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#333333',
     fontWeight: '500',
-  },
-  nextButton: {
-    backgroundColor: '#FFE5E5',
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 'auto',
-    marginBottom: 20,
-  },
-  nextButtonText: {
-    color: '#333333',
-    fontSize: 16,
-    fontWeight: '600',
   },
 });
 

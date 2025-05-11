@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image } from 'rea
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppNavigationProp } from '../navigation/types';
+import { COLORS } from '../constants/theme';
 
 // Geçici veri - Sonra API'den gelecek
 const pets = [
@@ -10,6 +11,7 @@ const pets = [
     id: '1',
     name: 'Luna',
     species: 'Kedi',
+    subSpecies: 'British Shorthair',
     age: '2 yaş',
     photo: require('../../assets/cat_1998592.png')
   },
@@ -17,6 +19,7 @@ const pets = [
     id: '2',
     name: 'Max',
     species: 'Köpek',
+    subSpecies: 'Golden',
     age: '3 yaş',
     photo: require('../../assets/dog_1998627.png')
   },
@@ -37,12 +40,12 @@ const PetsScreen = () => {
           <TouchableOpacity 
             key={pet.id}
             style={styles.petCard}
-            onPress={() => {/* Pet detay sayfasına git */}}
+            onPress={() => navigation.navigate('PetDetails', { petId: pet.id })}
           >
             <Image source={pet.photo} style={styles.petPhoto} />
             <View style={styles.petInfo}>
               <Text style={styles.petName}>{pet.name}</Text>
-              <Text style={styles.petDetails}>{pet.species} • {pet.age}</Text>
+              <Text style={styles.petDetails}>{pet.species} ({pet.subSpecies}) • {pet.age}</Text>
             </View>
             <Ionicons name="chevron-forward" size={24} color="#999999" />
           </TouchableOpacity>
@@ -66,7 +69,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   header: {
-    backgroundColor: '#00B69B',
+    backgroundColor: COLORS.primary,
     padding: 20,
     paddingTop: 60,
     borderBottomLeftRadius: 30,
@@ -118,7 +121,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#00B69B',
+    backgroundColor: COLORS.primary,
     padding: 16,
     borderRadius: 12,
     margin: 20,

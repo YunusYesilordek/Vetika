@@ -129,7 +129,7 @@ const HomeScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#00B69B',
+    backgroundColor: COLORS.primary,
   },
   scrollContent: {
     flexGrow: 1,
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
-    gap: 4
+    gap: 0
   },
   logo: {
     width: 75,
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: 'bold',
     color: '#FFFFFF',
-    marginLeft: 0
+    marginLeft: -4
   },
   headerSubtitle: {
     fontSize: 18,
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   appointmentText: {
-    color: '#00B69B',
+    color: COLORS.primary,
     fontSize: 16,
     fontWeight: '600',
   },
