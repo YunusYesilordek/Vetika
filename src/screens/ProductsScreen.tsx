@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, TextInput, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, TextInput, Dimensions, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../constants/theme';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
-import { RootStackParamList } from '../navigation/types';
-
-type ProductsScreenRouteProp = RouteProp<RootStackParamList, 'Products'>;
+import { useNavigation } from '@react-navigation/native';
+import { ShopNavigationProp } from '../navigation/types';
 
 type SortOption = 'price-asc' | 'price-desc' | 'rating-desc' | 'name-asc';
 
@@ -137,31 +135,33 @@ const products = [
 ];
 
 const sortOptions = [
-  { id: 'price-asc', title: 'Fiyat (Artan)', icon: 'arrow-up-outline' },
-  { id: 'price-desc', title: 'Fiyat (Azalan)', icon: 'arrow-down-outline' },
-  { id: 'rating-desc', title: 'Puan', icon: 'star-outline' },
-  { id: 'name-asc', title: 'İsim (A-Z)', icon: 'text-outline' },
+  { id: 'price-asc' as SortOption, title: 'Fiyat (Artan)', icon: 'arrow-up-outline' },
+  { id: 'price-desc' as SortOption, title: 'Fiyat (Azalan)', icon: 'arrow-down-outline' },
+  { id: 'rating-desc' as SortOption, title: 'Puan', icon: 'star-outline' },
+  { id: 'name-asc' as SortOption, title: 'İsim (A-Z)', icon: 'text-outline' },
 ];
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 40) / 2;
 
 const ProductsScreen = () => {
-  const route = useRoute<ProductsScreenRouteProp>();
-  const navigation = useNavigation();
-  const { category, animalType } = route.params || {};
+  const navigation = useNavigation<ShopNavigationProp>();
+  const [selectedSort, setSelectedSort] = useState<SortOption>('price-asc');
+  const [showSortOptions, setShowSortOptions] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Tümü');
-  const [selectedSort, setSelectedSort] = useState<SortOption>('rating-desc');
-  const [showSortOptions, setShowSortOptions] = useState(false);
 
   const filteredProducts = products
     .filter(product => {
-      const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesCategory = selectedCategory === 'Tümü' || 
-        categories.find(cat => cat.title === selectedCategory)?.filterKey === product.filterCategory;
-      const matchesAnimalType = !animalType || product.animalType === animalType;
-      return matchesSearch && matchesCategory && matchesAnimalType;
+      const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          product.description.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      if (selectedCategory === 'Tümü') {
+        return matchesSearch;
+      }
+      
+      const categoryFilter = categories.find(cat => cat.title === selectedCategory)?.filterKey;
+      return matchesSearch && product.filterCategory === categoryFilter;
     })
     .sort((a, b) => {
       switch (selectedSort) {
@@ -178,26 +178,127 @@ const ProductsScreen = () => {
       }
     });
 
+  const handleCategoryPress = (category: string) => {
+    navigation.navigate('CategoryProducts', {
+      category: category,
+      title: category
+    });
+  };
+
+  const handleProductPress = (productId: string) => {
+    navigation.navigate('ProductDetail', {
+      productId
+    });
+  };
+
   return (
     <SafeAreaView style={styles.container}>
-      {/* Arama ve Sıralama */}
+      <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
+      
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Ionicons name="arrow-back" size={24} color="#333333" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Mağaza</Text>
+        <View style={styles.rightPlaceholder} />
+      </View>
+
+      {/* Search Bar */}
       <View style={styles.searchContainer}>
         <Ionicons name="search-outline" size={20} color={COLORS.textLight} />
         <TextInput
           style={styles.searchInput}
           placeholder="Ürün ara..."
+          placeholderTextColor={COLORS.textLight}
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
-        <TouchableOpacity 
-          style={styles.sortButton}
-          onPress={() => setShowSortOptions(!showSortOptions)}
-        >
-          <Ionicons name="options-outline" size={20} color={COLORS.textLight} />
+        <TouchableOpacity onPress={() => setShowSortOptions(!showSortOptions)}>
+          <Ionicons name="options-outline" size={20} color={COLORS.text} />
         </TouchableOpacity>
       </View>
 
-      {/* Sıralama Seçenekleri */}
+      {/* Categories */}
+      <View style={styles.categoriesSection}>
+        <View style={styles.categoriesHeader}>
+          <Text style={styles.sectionTitle}>Kategoriler</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('Categories')}>
+            <Text style={styles.seeAllButton}>Tümünü Gör</Text>
+          </TouchableOpacity>
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.categoriesContainer}
+          contentContainerStyle={styles.categoriesContent}
+        >
+          {categories.map(cat => (
+            <TouchableOpacity
+              key={cat.id}
+              style={[
+                styles.categoryChip,
+                selectedCategory === cat.title && styles.selectedCategoryChip
+              ]}
+              onPress={() => {
+                setSelectedCategory(cat.title);
+                if (cat.title !== 'Tümü') {
+                  handleCategoryPress(cat.title);
+                }
+              }}
+            >
+              <Text style={[
+                styles.categoryChipText,
+                selectedCategory === cat.title && styles.selectedCategoryChipText
+              ]}>{cat.title}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
+      {/* Products Grid */}
+      <ScrollView
+        style={styles.productsContainer}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.productsGridContainer}
+      >
+        <View style={styles.productsGrid}>
+          {filteredProducts.length > 0 ? (
+            filteredProducts.map(product => (
+              <TouchableOpacity 
+                key={product.id} 
+                style={styles.productCard}
+                activeOpacity={0.7}
+                onPress={() => handleProductPress(product.id)}
+              >
+                <Image source={product.image} style={styles.productImage} />
+                <View style={styles.productInfo}>
+                  <Text style={styles.productCategory}>{product.category}</Text>
+                  <Text style={styles.productName} numberOfLines={2}>{product.name}</Text>
+                  <Text style={styles.productDescription} numberOfLines={1}>{product.description}</Text>
+                  <View style={styles.productFooter}>
+                    <Text style={styles.productPrice}>{product.price} TL</Text>
+                    <View style={styles.ratingContainer}>
+                      <Ionicons name="star" size={14} color="#FFC107" />
+                      <Text style={styles.ratingText}>{product.rating}</Text>
+                    </View>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            ))
+          ) : (
+            <View style={styles.noResultsContainer}>
+              <Ionicons name="search" size={48} color={COLORS.textLight} />
+              <Text style={styles.noResultsText}>Ürün bulunamadı</Text>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+
+      {/* Sort Options Modal */}
       {showSortOptions && (
         <View style={styles.sortOptionsContainer}>
           {sortOptions.map(option => (
@@ -208,84 +309,23 @@ const ProductsScreen = () => {
                 selectedSort === option.id && styles.selectedSortOption
               ]}
               onPress={() => {
-                setSelectedSort(option.id as SortOption);
+                setSelectedSort(option.id);
                 setShowSortOptions(false);
               }}
             >
-              <Ionicons 
-                name={option.icon as any} 
-                size={18} 
-                color={selectedSort === option.id ? COLORS.primary : COLORS.text} 
+              <Ionicons
+                name={option.icon as any}
+                size={20}
+                color={selectedSort === option.id ? COLORS.primary : COLORS.text}
               />
               <Text style={[
                 styles.sortOptionText,
                 selectedSort === option.id && styles.selectedSortOptionText
-              ]}>
-                {option.title}
-              </Text>
+              ]}>{option.title}</Text>
             </TouchableOpacity>
           ))}
         </View>
       )}
-
-      {/* Kategoriler Başlığı */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Kategoriler</Text>
-        <TouchableOpacity onPress={() => navigation.navigate('Categories' as never)}>
-          <Text style={styles.seeAllButton}>Tümünü Gör</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Kategoriler */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.categoriesContainer}
-        contentContainerStyle={styles.categoriesContent}
-      >
-        {categories.map(cat => (
-          <TouchableOpacity
-            key={cat.id}
-            style={[
-              styles.categoryChip,
-              selectedCategory === cat.title && styles.selectedCategoryChip
-            ]}
-            onPress={() => setSelectedCategory(cat.title)}
-          >
-            <Text style={[
-              styles.categoryChipText,
-              selectedCategory === cat.title && styles.selectedCategoryChipText
-            ]}>{cat.title}</Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-
-      {/* Ürünler */}
-      <ScrollView 
-        style={styles.productsContainer}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.productsGrid}>
-          {filteredProducts.map(product => (
-            <TouchableOpacity key={product.id} style={styles.productCard}>
-              <Image source={product.image} style={styles.productImage} />
-              <View style={styles.productInfo}>
-                <Text style={styles.productCategory}>{product.category}</Text>
-                <Text style={styles.productName} numberOfLines={2}>{product.name}</Text>
-                <Text style={styles.productDescription} numberOfLines={1}>{product.description}</Text>
-                <View style={styles.productFooter}>
-                  <Text style={styles.productPrice}>{product.price} TL</Text>
-                  <View style={styles.ratingContainer}>
-                    <Ionicons name="star" size={14} color="#FFC107" />
-                    <Text style={styles.ratingText}>{product.rating}</Text>
-                  </View>
-                </View>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </View>
-        <View style={styles.bottomPadding} />
-      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -293,7 +333,30 @@ const ProductsScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#FFFFFF',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEEEEE',
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#333333',
+  },
+  rightPlaceholder: {
+    width: 40,
   },
   searchContainer: {
     flexDirection: 'row',
@@ -301,45 +364,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5F5F5',
     margin: 16,
     paddingHorizontal: 16,
-    borderRadius: 8,
+    borderRadius: 12,
+    height: 48,
   },
   searchInput: {
     flex: 1,
-    paddingVertical: 12,
     marginLeft: 8,
     fontSize: 16,
     color: COLORS.text,
   },
-  sortButton: {
-    padding: 8,
-  },
-  sortOptionsContainer: {
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 16,
+  categoriesSection: {
     marginBottom: 16,
-    borderRadius: 8,
-    ...SHADOWS.light,
   },
-  sortOptionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F5F5F5',
-  },
-  selectedSortOption: {
-    backgroundColor: '#F5F5F5',
-  },
-  sortOptionText: {
-    marginLeft: 8,
-    fontSize: 14,
-    color: COLORS.text,
-  },
-  selectedSortOptionText: {
-    color: COLORS.primary,
-    fontWeight: '600',
-  },
-  sectionHeader: {
+  categoriesHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -347,17 +384,17 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: 'bold',
     color: COLORS.text,
   },
   seeAllButton: {
-    color: '#00BFA6',
+    color: COLORS.primary,
     fontSize: 14,
+    fontWeight: '600',
   },
   categoriesContainer: {
     maxHeight: 40,
-    marginBottom: 16,
   },
   categoriesContent: {
     paddingHorizontal: 16,
@@ -370,11 +407,12 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   selectedCategoryChip: {
-    backgroundColor: '#00BFA6',
+    backgroundColor: COLORS.primary,
   },
   categoryChipText: {
     color: COLORS.text,
     fontSize: 14,
+    fontWeight: '500',
   },
   selectedCategoryChipText: {
     color: '#FFFFFF',
@@ -440,8 +478,45 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontWeight: '500',
   },
-  bottomPadding: {
-    height: 24,
+  sortOptionsContainer: {
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 16,
+    marginBottom: 16,
+    borderRadius: 8,
+    ...SHADOWS.light,
+  },
+  sortOptionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F5F5F5',
+  },
+  selectedSortOption: {
+    backgroundColor: '#F5F5F5',
+  },
+  sortOptionText: {
+    marginLeft: 8,
+    fontSize: 14,
+    color: COLORS.text,
+  },
+  selectedSortOptionText: {
+    color: COLORS.primary,
+    fontWeight: '600',
+  },
+  productsGridContainer: {
+    paddingBottom: 20,
+  },
+  noResultsContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+  },
+  noResultsText: {
+    fontSize: 16,
+    color: COLORS.textLight,
+    marginTop: 12,
   },
 });
 
