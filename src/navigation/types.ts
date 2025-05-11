@@ -21,6 +21,7 @@ export type RootStackParamList = {
   PetGender: {
     petName: string;
     species: string;
+    subSpecies: string;
   };
   PetAge: {
     petName: string;
@@ -32,6 +33,12 @@ export type RootStackParamList = {
       years: number;
       months: number;
     };
+  };
+  PetDetails: {
+    petId: string;
+  };
+  ProductDetail: {
+    productId: string;
   };
 };
 

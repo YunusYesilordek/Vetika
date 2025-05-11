@@ -3,6 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { COLORS } from '../constants/theme';
 
 import { RootStackParamList, MainTabParamList, ShopStackParamList } from './types';
 
@@ -12,6 +13,7 @@ import PetsScreen from '../screens/PetsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import AppointmentScreen from '../screens/AppointmentScreen';
+import PetDetailsScreen from '../screens/PetDetailsScreen';
 
 // Mağaza Ekranları
 import ProductsScreen from '../screens/ProductsScreen';
@@ -61,7 +63,7 @@ const MainTabs = () => {
           shadowOpacity: 0.1,
           shadowRadius: 4,
         },
-        tabBarActiveTintColor: '#00B69B',
+        tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: '#999999',
       }}
     >
@@ -133,6 +135,7 @@ const AppNavigator = () => {
         
         {/* Diğer Ekranlar */}
         <Stack.Screen name="Appointments" component={AppointmentScreen} />
+        <Stack.Screen name="PetDetails" component={PetDetailsScreen} />
         
         {/* Pet Ekleme Ekranları */}
         <Stack.Screen name="PetName" component={PetNameScreen} />
