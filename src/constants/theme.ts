@@ -1,11 +1,11 @@
 export const COLORS = {
-  primary: '#FF6B6B',     // Ana tema rengi (sıcak pembe)
-  secondary: '#4ECDC4',   // İkincil renk (turkuaz)
-  background: '#F7F7F7',  // Arka plan rengi (açık gri)
+  primary: '#00CED1',     // Ana tema rengi (turkuaz)
+  secondary: '#20B2AA',   // İkincil renk (açık turkuaz)
+  background: '#FFFFFF',  // Arka plan rengi (beyaz)
   card: '#FFFFFF',        // Kart arka plan rengi (beyaz)
   text: '#2D3436',       // Ana metin rengi (koyu gri)
-  textLight: '#636E72',  // İkincil metin rengi (orta gri)
-  border: '#DFE6E9',     // Kenarlık rengi (açık gri)
+  textLight: '#636E72',  // İkincil metin rengi (gri)
+  border: '#E0E0E0',     // Kenarlık rengi (açık gri)
   white: '#FFFFFF',      // Beyaz
   error: '#FF5252',      // Hata rengi (kırmızı)
   success: '#4CAF50',    // Başarı rengi (yeşil)

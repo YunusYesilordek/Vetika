@@ -4,155 +4,142 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 
-import { RootStackParamList, MainTabParamList, ProductsStackParamList } from './types';
-import { COLORS } from '../constants/theme';
+import { RootStackParamList, MainTabParamList, ShopStackParamList } from './types';
+
+// Ana Ekranlar
 import HomeScreen from '../screens/HomeScreen';
-import ProductsScreen from '../screens/ProductsScreen';
-import AppointmentScreen from '../screens/AppointmentScreen';
 import PetsScreen from '../screens/PetsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
-import AllProductsScreen from '../screens/AllProductsScreen';
+import AppointmentScreen from '../screens/AppointmentScreen';
+
+// Mağaza Ekranları
+import ProductsScreen from '../screens/ProductsScreen';
 import CategoriesScreen from '../screens/CategoriesScreen';
-import AddPetScreen from '../screens/AddPetScreen';
-import PetDetailsScreen from '../screens/PetDetailsScreen';
+import CategoryProductsScreen from '../screens/CategoryProductsScreen';
+import ProductDetailScreen from '../screens/ProductDetailScreen';
+
+// Pet Ekleme Ekranları
+import PetNameScreen from '../screens/AddPetScreens/PetNameScreen';
+import PetSpeciesScreen from '../screens/AddPetScreens/PetSpeciesScreen';
+import PetGenderScreen from '../screens/AddPetScreens/PetGenderScreen';
+import PetAgeScreen from '../screens/AddPetScreens/PetAgeScreen';
+import PetPhotoScreen from '../screens/AddPetScreens/PetPhotoScreen';
 
 const Stack = createStackNavigator<RootStackParamList>();
+const ShopStack = createStackNavigator<ShopStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
-const ProductStack = createStackNavigator<ProductsStackParamList>();
 
-const ProductsStack = () => {
+// Mağaza Stack Navigator
+const ShopStackNavigator = () => {
   return (
-    <ProductStack.Navigator>
-      <ProductStack.Screen 
-        name="ProductsMain" 
-        component={ProductsScreen}
-        options={{ 
-          headerShown: true,
-          title: 'Ürünler'
-        }}
-      />
-      <ProductStack.Screen 
-        name="AllProducts" 
-        component={AllProductsScreen}
-        options={{ 
-          title: 'Tüm Ürünler',
-          headerStyle: {
-            backgroundColor: COLORS.background,
-          },
-          headerTintColor: COLORS.text,
-        }}
-      />
-      <ProductStack.Screen 
-        name="Categories" 
-        component={CategoriesScreen}
-        options={{ 
-          title: 'Kategoriler',
-          headerStyle: {
-            backgroundColor: COLORS.background,
-          },
-          headerTintColor: COLORS.text,
-        }}
-      />
-    </ProductStack.Navigator>
+    <ShopStack.Navigator
+      screenOptions={{
+        headerShown: false
+      }}
+    >
+      <ShopStack.Screen name="ProductsMain" component={ProductsScreen} />
+      <ShopStack.Screen name="Categories" component={CategoriesScreen} />
+      <ShopStack.Screen name="CategoryProducts" component={CategoryProductsScreen} />
+      <ShopStack.Screen name="ProductDetail" component={ProductDetailScreen} />
+    </ShopStack.Navigator>
   );
 };
 
+// Alt Navigasyon (Tab Bar)
 const MainTabs = () => {
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
-        tabBarIcon: ({ focused, color, size }) => {
-          let iconName;
-
-          switch (route.name) {
-            case 'Home':
-              iconName = focused ? 'home' : 'home-outline';
-              break;
-            case 'Products':
-              iconName = focused ? 'cart' : 'cart-outline';
-              break;
-            case 'Pets':
-              iconName = focused ? 'paw' : 'paw-outline';
-              break;
-            case 'Profile':
-              iconName = focused ? 'person' : 'person-outline';
-              break;
-            case 'Settings':
-              iconName = focused ? 'settings' : 'settings-outline';
-              break;
-            default:
-              iconName = 'help-outline';
-          }
-
-          return <Ionicons name={iconName as any} size={size} color={color} />;
-        },
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.textLight,
+      screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: COLORS.card,
+          backgroundColor: '#FFFFFF',
           borderTopWidth: 0,
           elevation: 10,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: -3 },
+          shadowColor: '#000000',
+          shadowOffset: { width: 0, height: -2 },
           shadowOpacity: 0.1,
-          shadowRadius: 3,
-        }
-      })}
+          shadowRadius: 4,
+        },
+        tabBarActiveTintColor: '#00B69B',
+        tabBarInactiveTintColor: '#999999',
+      }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Ana Sayfa' }} />
-      <Tab.Screen name="Products" component={ProductsStack} options={{ title: 'Ürünler' }} />
-      <Tab.Screen name="Pets" component={PetsScreen} options={{ title: 'Dostlarım' }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profil' }} />
-      <Tab.Screen name="Settings" component={SettingsScreen} options={{ title: 'Ayarlar' }} />
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="home-outline" size={size} color={color} />
+          ),
+          tabBarLabel: 'Ana Sayfa',
+        }}
+      />
+      <Tab.Screen
+        name="Shop"
+        component={ShopStackNavigator}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="cart-outline" size={size} color={color} />
+          ),
+          tabBarLabel: 'Mağaza',
+        }}
+      />
+      <Tab.Screen
+        name="Pets"
+        component={PetsScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="paw-outline" size={size} color={color} />
+          ),
+          tabBarLabel: 'Dostlarım',
+        }}
+      />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person-outline" size={size} color={color} />
+          ),
+          tabBarLabel: 'Profil',
+        }}
+      />
+      <Tab.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="settings-outline" size={size} color={color} />
+          ),
+          tabBarLabel: 'Ayarlar',
+        }}
+      />
     </Tab.Navigator>
   );
 };
 
+// Ana Navigasyon
 const AppNavigator = () => {
   return (
     <NavigationContainer>
       <Stack.Navigator
         screenOptions={{
-          headerStyle: {
-            backgroundColor: COLORS.background,
-          },
-          headerTintColor: COLORS.text,
-          headerTitleStyle: {
-            fontWeight: 'bold',
-          },
+          headerShown: false,
         }}
       >
-        <Stack.Screen 
-          name="Main" 
-          component={MainTabs} 
-          options={{ headerShown: false }} 
-        />
-        <Stack.Screen 
-          name="Appointment" 
-          component={AppointmentScreen} 
-          options={{ 
-            title: 'Randevu Al',
-            headerShown: true,
-          }} 
-        />
-        <Stack.Screen 
-          name="AddPet" 
-          component={AddPetScreen} 
-          options={{ 
-            title: 'Yeni Dost Ekle',
-            headerShown: true,
-          }} 
-        />
-        <Stack.Screen 
-          name="PetDetails" 
-          component={PetDetailsScreen} 
-          options={{ 
-            title: 'Dost Detayları',
-            headerShown: true,
-          }} 
-        />
+        {/* Ana Tab Navigator */}
+        <Stack.Screen name="Main" component={MainTabs} />
+        
+        {/* Diğer Ekranlar */}
+        <Stack.Screen name="Appointments" component={AppointmentScreen} />
+        
+        {/* Pet Ekleme Ekranları */}
+        <Stack.Screen name="PetName" component={PetNameScreen} />
+        <Stack.Screen name="PetSpecies" component={PetSpeciesScreen} />
+        <Stack.Screen name="PetGender" component={PetGenderScreen} />
+        <Stack.Screen name="PetAge" component={PetAgeScreen} />
+        <Stack.Screen name="PetPhoto" component={PetPhotoScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

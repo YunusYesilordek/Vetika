@@ -1,276 +1,296 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, SIZES, SHADOWS } from '../constants/theme';
+import { COLORS } from '../constants/theme';
 import { useNavigation } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { RootStackParamList } from '../navigation/types';
+import { AppNavigationProp } from '../navigation/types';
 
-type HomeScreenNavigationProp = StackNavigationProp<RootStackParamList>;
+const quickServices = [
+  { 
+    id: '1', 
+    title: 'Veteriner Klinikleri', 
+    subtitle: 'Size en yakın klinikler',
+    image: require('../../assets/klinik.jpg')
+  },
+  { 
+    id: '2', 
+    title: 'Dostlarınız için Ürünler', 
+    subtitle: 'Kaliteli ürün çeşitleri',
+    image: require('../../assets/urunlershop.jpg')
+  }
+];
 
-const services = [
-  { id: '1', title: 'Randevu Al', image: 'https://images.pexels.com/photos/1108099/pexels-photo-1108099.jpeg', icon: 'calendar-outline' },
-  { id: '3', title: 'Ürünler', image: require('../../assets/Urunler.jpg'), icon: 'pricetag-outline' },
+const pharmacyProducts = [
+  {
+    id: '1',
+    name: 'Merrick Kedi Maması',
+    discount: '%15 İNDİRİM',
+    image: '🐱'
+  },
+  {
+    id: '2',
+    name: 'İyileştirici Mama',
+    discount: '%10 İNDİRİM',
+    image: '🐶'
+  }
 ];
 
 const HomeScreen = () => {
-  const navigation = useNavigation<HomeScreenNavigationProp>();
-
-  const handleServicePress = (title: string) => {
-    if (title === 'Ürünler') {
-      navigation.navigate('Products');
-    } else if (title === 'Randevu Al') {
-      navigation.navigate('Appointment');
-    } else {
-      Alert.alert(title, `${title} ekranına yönlendirileceksiniz.`);
-    }
-  };
+  const navigation = useNavigation<AppNavigationProp>();
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header */}
+    <View style={styles.container}>
+      <StatusBar backgroundColor="#00B69B" barStyle="light-content" />
+      <ScrollView 
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
         <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>Hoş geldin,</Text>
-            <Text style={styles.name}>Wade Warren</Text>
-          </View>
-          <View style={styles.headerIcons}>
-            <TouchableOpacity style={styles.iconBtn}>
-              <Ionicons name="search-outline" size={22} color={COLORS.text} />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.iconBtn}>
-              <Ionicons name="notifications-outline" size={22} color={COLORS.text} />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Banner / Discover */}
-        <View style={styles.banner}>
-          <View style={{ flex: 1, justifyContent: 'center' }}>
-            <Text style={styles.bannerTitle}>Bölgenizdeki En İyi Veterinerleri Keşfedin!</Text>
-            <TouchableOpacity style={styles.discoverBtn}>
-              <Text style={styles.discoverBtnText}>Keşfet</Text>
-            </TouchableOpacity>
-          </View>
-          <Image
-            source={{ uri: 'https://images.pexels.com/photos/623523/pexels-photo-623523.jpeg' }}
-            style={styles.bannerImage}
-            resizeMode="cover"
-          />
-        </View>
-
-        {/* Services */}
-        <View style={styles.sectionRow}>
-          <Text style={styles.sectionTitle}>Servisler</Text>
-          <TouchableOpacity>
-            <Text style={styles.seeAll}>Tümünü Gör</Text>
-          </TouchableOpacity>
-        </View>
-        <View style={styles.servicesGrid}>
-          {services.map((service) => (
-            <TouchableOpacity 
-              key={service.id} 
-              style={styles.serviceCard} 
-              onPress={() => handleServicePress(service.title)}
-            >
+          <View style={styles.headerContent}>
+            <View style={styles.logoContainer}>
               <Image 
-                source={typeof service.image === 'string' ? { uri: service.image } : service.image} 
-                style={styles.serviceImage} 
+                source={require('../../assets/vethubLogo.png')} 
+                style={styles.logo} 
               />
-              <View style={styles.serviceOverlay} />
-              <View style={{ position: 'absolute', top: 12, left: 12 }}>
-                <Ionicons name={service.icon as any} size={22} color="#fff" />
-              </View>
-              <Text style={styles.serviceText}>{service.title}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Best Veterinarian */}
-        <View style={styles.sectionRow}>
-          <Text style={styles.sectionTitle}>En iyi veterinerimiz</Text>
-          <TouchableOpacity>
-            <Text style={styles.seeAll}>Tümünü Gör</Text>
-          </TouchableOpacity>
-        </View>
-        <View style={styles.vetCard}>
-          <Image
-            source={{ uri: 'https://randomuser.me/api/portraits/women/44.jpg' }}
-            style={styles.vetAvatar}
-          />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.vetName}>Cameron Williamson</Text>
-            <Text style={styles.vetSpec}>Veteriner Davranış Uzmanı</Text>
-            <View style={styles.vetInfoRow}>
-              <Ionicons name="star" size={16} color="#FFC107" style={{ marginRight: 4 }} />
-              <Text style={styles.vetInfoText}>4.5</Text>
-              <Ionicons name="medal-outline" size={16} color={COLORS.primary} style={{ marginLeft: 12, marginRight: 4 }} />
-              <Text style={styles.vetInfoText}>3 Yıl</Text>
+              <Text style={styles.logoText}>Vethub</Text>
+            </View>
+            <Text style={styles.headerSubtitle}>Veterinerlik hizmetlerinde akıllı çözüm ortağınız</Text>
+            
+            <View style={styles.buttonContainer}>
+              <TouchableOpacity 
+                style={styles.appointmentButton}
+                onPress={() => navigation.navigate('Appointments')}
+              >
+                <Text style={styles.appointmentText}>Veteriner Randevusu</Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
 
-        <View style={{ height: 24 }} />
+        {/* Main Content Card */}
+        <View style={styles.mainCard}>
+          {/* Quick Services */}
+          <View style={styles.servicesContainer}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Hızlı Hizmetler</Text>
+              <TouchableOpacity>
+                <Text style={styles.seeAllText}>Tümünü gör</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={styles.servicesGrid}>
+              {quickServices.map((service, index) => (
+                <TouchableOpacity 
+                  key={service.id} 
+                  style={[
+                    styles.serviceCard,
+                    index % 2 === 1 && { marginLeft: 12 }
+                  ]}
+                >
+                  <Image 
+                    source={service.image}
+                    style={styles.serviceImage}
+                  />
+                  <View style={styles.serviceInfo}>
+                    <Text style={styles.serviceTitle}>{service.title}</Text>
+                    <Text style={styles.serviceSubtitle}>{service.subtitle}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          {/* Pet Pharmacy */}
+          <View style={styles.pharmacyContainer}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Evcil Hayvan Eczanesi</Text>
+              <TouchableOpacity>
+                <Text style={styles.seeAllText}>Tümünü gör</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={styles.pharmacyGrid}>
+              {pharmacyProducts.map((product, index) => (
+                <View key={product.id} style={[styles.pharmacyCard, index % 2 === 1 && { marginLeft: 12 }]}>
+                  <View style={styles.discountBadge}>
+                    <Text style={styles.discountText}>{product.discount}</Text>
+                  </View>
+                  <Text style={styles.productEmoji}>{product.image}</Text>
+                  <Text style={styles.productName}>{product.name}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#00B69B',
+  },
+  scrollContent: {
+    flexGrow: 1,
   },
   header: {
+    padding: 20,
+    paddingTop: 40,
+  },
+  headerContent: {
+    marginBottom: 20,
+  },
+  logoContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    marginBottom: 8,
+    justifyContent: 'center',
+    marginBottom: 20,
+    gap: 4
   },
-  greeting: {
-    fontSize: 15,
-    color: COLORS.textLight,
+  logo: {
+    width: 75,
+    height: 75,
+    resizeMode: 'contain',
+    tintColor: '#FFFFFF'
   },
-  name: {
-    fontSize: 22,
+  logoText: {
+    fontSize: 32,
     fontWeight: 'bold',
-    color: COLORS.text,
+    color: '#FFFFFF',
+    marginLeft: 0
   },
-  headerIcons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconBtn: {
-    marginLeft: 12,
-    backgroundColor: COLORS.card,
-    borderRadius: 20,
-    padding: 8,
-    ...SHADOWS.light,
-  },
-  banner: {
-    flexDirection: 'row',
-    backgroundColor: '#A084E8',
-    borderRadius: 18,
-    padding: 18,
-    marginHorizontal: 20,
-    alignItems: 'center',
-    marginBottom: 18,
-    ...SHADOWS.medium,
-  },
-  bannerTitle: {
-    color: '#fff',
+  headerSubtitle: {
     fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 12,
-    flexShrink: 1,
+    color: '#FFFFFF',
+    marginBottom: 24,
+    textAlign: 'center',
   },
-  discoverBtn: {
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    paddingHorizontal: 18,
-    paddingVertical: 6,
-    alignSelf: 'flex-start',
+  buttonContainer: {
+    gap: 12,
   },
-  discoverBtnText: {
-    color: '#A084E8',
-    fontWeight: 'bold',
-    fontSize: 15,
+  appointmentButton: {
+    backgroundColor: '#FFFFFF',
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
   },
-  bannerImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 16,
-    marginLeft: 12,
+  appointmentText: {
+    color: '#00B69B',
+    fontSize: 16,
+    fontWeight: '600',
   },
-  sectionRow: {
+  mainCard: {
+    backgroundColor: '#F5F7F9',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 20,
+    flex: 1,
+  },
+  servicesContainer: {
+    padding: 20,
+  },
+  sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginHorizontal: 20,
-    marginBottom: 8,
-    marginTop: 8,
+    marginBottom: 16,
   },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: 'bold',
-    color: COLORS.text,
-  },
-  seeAll: {
-    color: COLORS.primary,
+    fontSize: 18,
     fontWeight: '600',
+    color: '#333333',
+  },
+  seeAllText: {
+    color: '#333333',
     fontSize: 14,
   },
   servicesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    marginHorizontal: 20,
-    marginBottom: 18,
+    marginHorizontal: -6,
   },
   serviceCard: {
-    width: '48%',
-    aspectRatio: 1.2,
-    borderRadius: 16,
+    width: '47%',
+    backgroundColor: '#FFFFFF',
+    padding: 12,
+    borderRadius: 12,
     marginBottom: 12,
-    overflow: 'hidden',
-    backgroundColor: COLORS.card,
-    ...SHADOWS.light,
-    justifyContent: 'flex-end',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 3,
   },
   serviceImage: {
-    ...StyleSheet.absoluteFillObject,
-    width: undefined,
-    height: undefined,
+    width: '100%',
+    height: 120,
+    borderRadius: 8,
+    marginBottom: 8,
   },
-  serviceOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.18)',
+  serviceInfo: {
+    padding: 4,
   },
-  serviceText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 16,
-    padding: 12,
-    zIndex: 2,
-  },
-  vetCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
-    marginHorizontal: 20,
-    padding: 16,
-    ...SHADOWS.light,
-  },
-  vetAvatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    marginRight: 16,
-  },
-  vetName: {
-    fontWeight: 'bold',
-    fontSize: 16,
-    color: COLORS.text,
-  },
-  vetSpec: {
-    color: COLORS.textLight,
-    fontSize: 13,
+  serviceTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333333',
     marginBottom: 4,
   },
-  vetInfoRow: {
+  serviceSubtitle: {
+    fontSize: 12,
+    color: '#333333',
+  },
+  pharmacyContainer: {
+    padding: 20,
+  },
+  pharmacyGrid: {
     flexDirection: 'row',
-    alignItems: 'center',
+    justifyContent: 'space-between',
   },
-  vetInfoText: {
-    color: COLORS.text,
-    fontSize: 13,
-    marginRight: 4,
+  pharmacyCard: {
+    width: '47%',
+    backgroundColor: '#FFFFFF',
+    padding: 16,
+    borderRadius: 12,
+    position: 'relative',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 3,
   },
+  discountBadge: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    backgroundColor: '#FFE8E3',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  discountText: {
+    color: '#333333',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  productEmoji: {
+    fontSize: 40,
+    textAlign: 'center',
+    marginVertical: 20,
+  },
+  productName: {
+    fontSize: 14,
+    color: '#333333',
+    textAlign: 'center',
+    fontWeight: '500',
+  }
 });
 
 export default HomeScreen; 

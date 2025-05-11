@@ -1,80 +1,60 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../constants/theme';
 import { AppNavigationProp } from '../navigation/types';
 
-interface Pet {
-  id: string;
-  name: string;
-  type: 'dog' | 'cat' | 'bird' | 'other';
-  photoUrl: string | null;
-}
-
-// Geçici veri
-const DUMMY_PETS: Pet[] = [
+// Geçici veri - Sonra API'den gelecek
+const pets = [
   {
     id: '1',
-    name: 'Marshall',
-    type: 'dog',
-    photoUrl: null,
+    name: 'Luna',
+    species: 'Kedi',
+    age: '2 yaş',
+    photo: require('../../assets/cat_1998592.png')
   },
   {
     id: '2',
-    name: 'Luna',
-    type: 'cat',
-    photoUrl: null,
+    name: 'Max',
+    species: 'Köpek',
+    age: '3 yaş',
+    photo: require('../../assets/dog_1998627.png')
   },
+  // Daha fazla evcil hayvan eklenebilir
 ];
 
 const PetsScreen = () => {
   const navigation = useNavigation<AppNavigationProp>();
 
-  const renderPetItem = ({ item }: { item: Pet }) => (
-    <TouchableOpacity 
-      style={styles.petCard}
-      onPress={() => navigation.navigate('PetDetails', { petId: item.id })}
-    >
-      {item.photoUrl ? (
-        <Image
-          source={{ uri: item.photoUrl }}
-          style={styles.petImage}
-        />
-      ) : (
-        <View style={[styles.petImage, styles.placeholderContainer]}>
-          <Ionicons name="paw-outline" size={40} color={COLORS.primary} />
-        </View>
-      )}
-      <View style={styles.petInfo}>
-        <Text style={styles.petName}>{item.name}</Text>
-        <TouchableOpacity style={styles.infoButton}>
-          <Ionicons name="information-circle-outline" size={24} color={COLORS.primary} />
-        </TouchableOpacity>
-      </View>
-    </TouchableOpacity>
-  );
-
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Dostlarım</Text>
+        <Text style={styles.headerTitle}>Dostlarım</Text>
       </View>
-      
-      <FlatList
-        data={DUMMY_PETS}
-        renderItem={renderPetItem}
-        keyExtractor={(item) => item.id}
-        numColumns={2}
-        contentContainerStyle={styles.listContainer}
-      />
+
+      <ScrollView style={styles.content}>
+        {pets.map((pet) => (
+          <TouchableOpacity 
+            key={pet.id}
+            style={styles.petCard}
+            onPress={() => {/* Pet detay sayfasına git */}}
+          >
+            <Image source={pet.photo} style={styles.petPhoto} />
+            <View style={styles.petInfo}>
+              <Text style={styles.petName}>{pet.name}</Text>
+              <Text style={styles.petDetails}>{pet.species} • {pet.age}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={24} color="#999999" />
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
 
       <TouchableOpacity 
         style={styles.addButton}
-        onPress={() => navigation.navigate('AddPet')}
+        onPress={() => navigation.navigate('PetName')}
       >
-        <Ionicons name="add-circle" size={24} color={COLORS.white} />
-        <Text style={styles.addButtonText}>Dostunu Ekle</Text>
+        <Ionicons name="add" size={24} color="#FFFFFF" />
+        <Text style={styles.addButtonText}>Dost Ekle</Text>
       </TouchableOpacity>
     </View>
   );
@@ -83,76 +63,73 @@ const PetsScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#FFFFFF',
   },
   header: {
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    backgroundColor: '#00B69B',
+    padding: 20,
+    paddingTop: 60,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
   },
-  title: {
+  headerTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: COLORS.text,
+    color: '#FFFFFF',
+    textAlign: 'center',
   },
-  listContainer: {
-    padding: 8,
+  content: {
+    flex: 1,
+    padding: 20,
   },
   petCard: {
-    flex: 1,
-    margin: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    padding: 16,
     borderRadius: 12,
-    backgroundColor: COLORS.card,
-    elevation: 3,
-    shadowColor: '#000',
+    marginBottom: 16,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-    overflow: 'hidden',
+    elevation: 3,
   },
-  petImage: {
-    width: '100%',
-    height: 150,
-    resizeMode: 'cover',
-  },
-  placeholderContainer: {
-    backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
+  petPhoto: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    marginRight: 16,
   },
   petInfo: {
-    padding: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flex: 1,
   },
   petName: {
     fontSize: 16,
     fontWeight: '600',
-    color: COLORS.text,
+    color: '#333333',
+    marginBottom: 4,
   },
-  infoButton: {
-    padding: 4,
+  petDetails: {
+    fontSize: 14,
+    color: '#666666',
   },
   addButton: {
-    position: 'absolute',
-    bottom: 24,
-    left: '50%',
-    transform: [{ translateX: -80 }],
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.primary,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 30,
-    elevation: 4,
-    shadowColor: '#000',
+    justifyContent: 'center',
+    backgroundColor: '#00B69B',
+    padding: 16,
+    borderRadius: 12,
+    margin: 20,
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.1,
     shadowRadius: 4,
+    elevation: 3,
   },
   addButtonText: {
-    color: COLORS.white,
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
     marginLeft: 8,
