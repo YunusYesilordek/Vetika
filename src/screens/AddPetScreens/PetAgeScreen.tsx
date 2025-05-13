@@ -1,27 +1,96 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Platform } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { AppNavigationProp, RootStackParamList } from '../../navigation/types';
 import { COLORS } from '../../constants/theme';
+import { usePetContext } from '../../context/PetContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { updatePetDetails, getPetDetails } from '../../services/api';
 
 const PetAgeScreen = () => {
-  const [years, setYears] = useState(0);
-  const [months, setMonths] = useState(0);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [birthDate, setBirthDate] = useState(new Date());
+  const [isLoading, setIsLoading] = useState(false);
   const navigation = useNavigation<AppNavigationProp>();
   const route = useRoute<RouteProp<RootStackParamList, 'PetAge'>>();
-  const { petName, gender } = route.params;
+  const { updatePetData } = usePetContext();
 
-  const incrementYears = () => setYears(prev => Math.min(prev + 1, 30));
-  const decrementYears = () => setYears(prev => Math.max(prev - 1, 0));
-  const incrementMonths = () => setMonths(prev => prev === 11 ? 0 : prev + 1);
-  const decrementMonths = () => setMonths(prev => prev === 0 ? 11 : prev - 1);
+  const isEditing = route.params?.isEditing;
+  const petId = route.params?.petId;
+  const onUpdate = route.params?.onUpdate;
+
+  const calculateAge = (date: Date): number => {
+    const today = new Date();
+    let age = today.getFullYear() - date.getFullYear();
+    const monthDiff = today.getMonth() - date.getMonth();
+    
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < date.getDate())) {
+      age--;
+    }
+    
+    return age;
+  };
+
+  const handleDateChange = async (event: any, selectedDate?: Date) => {
+    setShowDatePicker(false);
+    if (selectedDate) {
+      setBirthDate(selectedDate);
+      const age = calculateAge(selectedDate);
+
+      if (isEditing && petId) {
+        try {
+          setIsLoading(true);
+          
+          // Önce mevcut pet detaylarını al
+          const currentPetDetails = await getPetDetails(petId);
+          
+          // Tüm mevcut verileri ve yeni yaşı gönder
+          const updateData = {
+            name: currentPetDetails.name,
+            species: currentPetDetails.species,
+            gender: currentPetDetails.gender,
+            age: age,
+            photo_url: currentPetDetails.photo_url,
+            allergies: currentPetDetails.allergies || '',
+            health_info: currentPetDetails.health_info || '',
+            general_info: currentPetDetails.general_info || '',
+            birth_date: selectedDate.toISOString()
+          };
+
+          const response = await updatePetDetails(petId, updateData);
+
+          if (response.success) {
+            if (onUpdate) await onUpdate();
+            navigation.goBack();
+          }
+        } catch (error) {
+          console.error('Yaş güncellenirken hata:', error);
+        } finally {
+          setIsLoading(false);
+        }
+      } else {
+        // Yeni pet ekleme modu
+        updatePetData({ age });
+        try {
+          const localData = {
+            birthDate: selectedDate.toISOString()
+          };
+          await AsyncStorage.setItem('pet_age_local', JSON.stringify(localData));
+        } catch (error) {
+          console.error('Doğum tarihi kaydedilemedi:', error);
+        }
+      }
+    }
+  };
 
   const handleNext = () => {
-    navigation.navigate('PetPhoto', {
-      petName,
-      age: { years, months }
-    });
+    if (isEditing) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('PetPhoto', { isEditing: false });
+    }
   };
 
   return (
@@ -33,61 +102,49 @@ const PetAgeScreen = () => {
         >
           <Ionicons name="arrow-back" size={24} color={COLORS.primary} />
         </TouchableOpacity>
-        <Text style={styles.stepText}>4/6</Text>
+        {!isEditing && <Text style={styles.stepText}>4/5</Text>}
       </View>
 
-      <Text style={styles.title}>{petName} kaç yaşında?</Text>
+      <Text style={styles.title}>
+        {isEditing ? 'Doğum Tarihini Güncelle' : 'Evcil hayvanınızın doğum tarihi nedir?'}
+      </Text>
 
       <View style={styles.card}>
-        <View style={styles.ageContainer}>
-          <View style={styles.ageSection}>
-            <Text style={styles.ageLabel}>Yıl</Text>
-            <View style={styles.counterContainer}>
-              <TouchableOpacity 
-                style={styles.counterButton} 
-                onPress={decrementYears}
-              >
-                <Ionicons name="remove" size={24} color="#333333" />
-              </TouchableOpacity>
-              <Text style={styles.counterText}>{years}</Text>
-              <TouchableOpacity 
-                style={styles.counterButton} 
-                onPress={incrementYears}
-              >
-                <Ionicons name="add" size={24} color="#333333" />
-              </TouchableOpacity>
-            </View>
+        <TouchableOpacity
+          style={styles.dateButton}
+          onPress={() => setShowDatePicker(true)}
+          disabled={isLoading}
+        >
+          <View style={styles.dateInfo}>
+            <Text style={styles.dateLabel}>Doğum Tarihi</Text>
+            <Text style={styles.dateValue}>
+              {birthDate.toLocaleDateString('tr-TR')}
+            </Text>
+            <Text style={styles.ageText}>
+              {calculateAge(birthDate)} yaşında
+            </Text>
           </View>
+          <Ionicons name="calendar-outline" size={24} color={COLORS.primary} />
+        </TouchableOpacity>
 
-          <View style={styles.ageSection}>
-            <Text style={styles.ageLabel}>Ay</Text>
-            <View style={styles.counterContainer}>
-              <TouchableOpacity 
-                style={styles.counterButton} 
-                onPress={decrementMonths}
-              >
-                <Ionicons name="remove" size={24} color="#333333" />
-              </TouchableOpacity>
-              <Text style={styles.counterText}>{months}</Text>
-              <TouchableOpacity 
-                style={styles.counterButton} 
-                onPress={incrementMonths}
-              >
-                <Ionicons name="add" size={24} color="#333333" />
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
+        {showDatePicker && (
+          <DateTimePicker
+            value={birthDate}
+            mode="date"
+            display="default"
+            onChange={handleDateChange}
+            maximumDate={new Date()}
+          />
+        )}
 
         <TouchableOpacity 
-          style={[
-            styles.nextButton,
-            years === 0 && months === 0 && styles.nextButtonDisabled
-          ]}
-          disabled={years === 0 && months === 0}
+          style={[styles.nextButton, isLoading && styles.disabledButton]}
           onPress={handleNext}
+          disabled={isLoading}
         >
-          <Text style={styles.nextButtonText}>İleri</Text>
+          <Text style={styles.nextButtonText}>
+            {isEditing ? 'Kaydet' : 'İleri'}
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -97,97 +154,87 @@ const PetAgeScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.background
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    marginBottom: 20,
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 16
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
+    padding: 8
   },
   stepText: {
-    color: COLORS.white,
     fontSize: 16,
-    fontWeight: '600',
+    color: COLORS.textLight
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: COLORS.white,
-    paddingHorizontal: 20,
-    marginBottom: 30,
-    lineHeight: 36,
-  },
-  card: {
-    flex: 1,
-    backgroundColor: COLORS.white,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    padding: 20,
-  },
-  ageContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginTop: 40,
-  },
-  ageSection: {
-    alignItems: 'center',
-  },
-  ageLabel: {
-    fontSize: 16,
-    color: COLORS.textLight,
-    marginBottom: 12,
-  },
-  counterContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F5F5F5',
-    borderRadius: 12,
-    padding: 8,
-  },
-  counterButton: {
-    width: 40,
-    height: 40,
-    backgroundColor: COLORS.white,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  counterText: {
     fontSize: 24,
     fontWeight: 'bold',
     color: COLORS.text,
-    marginHorizontal: 20,
-    minWidth: 40,
-    textAlign: 'center',
+    marginTop: 32,
+    marginHorizontal: 16
+  },
+  card: {
+    backgroundColor: COLORS.card,
+    borderRadius: 16,
+    padding: 16,
+    margin: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 8
+      },
+      android: {
+        elevation: 4
+      }
+    })
+  },
+  dateButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    backgroundColor: '#F5F5F5',
+    borderRadius: 12,
+    marginBottom: 24
+  },
+  dateInfo: {
+    flex: 1
+  },
+  dateLabel: {
+    fontSize: 14,
+    color: COLORS.textLight,
+    marginBottom: 4
+  },
+  dateValue: {
+    fontSize: 18,
+    color: COLORS.text,
+    fontWeight: '500',
+    marginBottom: 4
+  },
+  ageText: {
+    fontSize: 14,
+    color: COLORS.primary
   },
   nextButton: {
     backgroundColor: COLORS.primary,
+    borderRadius: 8,
     padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 'auto',
-    marginBottom: 20,
-    opacity: 1,
-  },
-  nextButtonDisabled: {
-    opacity: 0.5,
+    alignItems: 'center'
   },
   nextButtonText: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '600'
   },
+  disabledButton: {
+    opacity: 0.7
+  }
 });
 
 export default PetAgeScreen; 

@@ -1,46 +1,51 @@
-import { NavigationProp } from '@react-navigation/native';
+import { NavigatorScreenParams, NavigationProp } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 
 export type RootStackParamList = {
-  Main: undefined;
-  AddPet: undefined;
-  PetName: undefined;
-  Appointments: undefined;
-  Categories: undefined;
-  ProductsMain: undefined;
-  Products: {
-    category?: string;
-    animalType?: string;
+  MainTabs: NavigatorScreenParams<MainTabParamList>;
+  PetName: {
+    isEditing?: boolean;
+    petId?: string;
+    onUpdate?: () => Promise<void>;
   };
   PetSpecies: {
-    petName: string;
-  };
-  PetBreed: {
-    petName: string;
-    species: string;
+    isEditing?: boolean;
+    petId?: string;
+    onUpdate?: () => Promise<void>;
   };
   PetGender: {
-    petName: string;
-    species: string;
-    subSpecies: string;
+    isEditing?: boolean;
+    petId?: string;
+    currentGender?: string;
+    onUpdate?: () => Promise<void>;
   };
   PetAge: {
-    petName: string;
-    gender: 'male' | 'female' | 'unknown';
+    isEditing?: boolean;
+    petId?: string;
+    onUpdate?: () => Promise<void>;
+    isBirthDate?: boolean;
   };
   PetPhoto: {
-    petName: string;
-    age: {
-      years: number;
-      months: number;
-    };
+    isEditing?: boolean;
+    petId?: string;
+    onUpdate?: () => Promise<void>;
   };
-  PetDetails: {
-    petId: string;
-  };
-  ProductDetail: {
-    productId: string;
-  };
+  PetDetails: { petId: string };
+  Login: undefined;
+  Register: undefined;
 };
+
+export type MainTabParamList = {
+  Home: undefined;
+  Shop: undefined;
+  Pets: undefined;
+  Profile: undefined;
+  Settings: undefined;
+};
+
+export type MainTabNavigationProp = BottomTabNavigationProp<MainTabParamList>;
+export type RootStackNavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export type ShopStackParamList = {
   ProductsMain: undefined;
@@ -54,14 +59,6 @@ export type ShopStackParamList = {
   };
 };
 
-export type MainTabParamList = {
-  Home: undefined;
-  Shop: undefined;
-  Pets: undefined;
-  Profile: undefined;
-  Settings: undefined;
-};
-
 export type ProductsStackParamList = {
   ProductsMain: undefined;
   AllProducts: undefined;
@@ -72,7 +69,6 @@ export type ProductsStackParamList = {
   };
 };
 
-export type AppNavigationProp = NavigationProp<RootStackParamList>;
-export type MainTabNavigationProp = NavigationProp<MainTabParamList>;
-export type ProductsStackNavigationProp = NavigationProp<ProductsStackParamList>;
-export type ShopNavigationProp = NavigationProp<ShopStackParamList>; 
+export type AppNavigationProp = NativeStackNavigationProp<RootStackParamList>;
+export type ShopNavigationProp = NativeStackNavigationProp<ShopStackParamList>;
+export type ProductsStackNavigationProp = NativeStackNavigationProp<ProductsStackParamList>; 

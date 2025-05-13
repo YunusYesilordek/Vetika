@@ -1,21 +1,45 @@
 export const COLORS = {
   primary: '#00CED1',     // Ana tema rengi (turkuaz)
-  secondary: '#20B2AA',   // İkincil renk (açık turkuaz)
+  secondary: '#40E0D0',   // İkincil renk (açık turkuaz)
   background: '#FFFFFF',  // Arka plan rengi (beyaz)
-  card: '#FFFFFF',        // Kart arka plan rengi (beyaz)
-  text: '#2D3436',       // Ana metin rengi (koyu gri)
-  textLight: '#636E72',  // İkincil metin rengi (gri)
-  border: '#E0E0E0',     // Kenarlık rengi (açık gri)
+  card: '#F8FEFF',        // Kart arka plan rengi (beyaz)
+  text: '#2C3E50',       // Ana metin rengi (koyu gri)
+  textLight: '#7F8C8D',  // İkincil metin rengi (gri)
+  border: '#E2F7F7',     // Kenarlık rengi (açık turkuaz)
+  placeholder: '#E9ECEF',
+  success: '#2ECC71',    // Başarı rengi (yeşil)
+  error: '#DC3545',      // Hata rengi (kırmızı)
+  warning: '#F1C40F',    // Uyarı rengi (sarı)
+  info: '#17A2B8',
+  disabled: '#ADB5BD',
   white: '#FFFFFF',      // Beyaz
-  error: '#FF5252',      // Hata rengi (kırmızı)
-  success: '#4CAF50',    // Başarı rengi (yeşil)
-  warning: '#FFC107',    // Uyarı rengi (sarı)
+  black: '#000000',
+  transparent: 'transparent',
+  overlay: 'rgba(0, 0, 0, 0.5)',
+  galleryButton: '#F8F9FA',
+  cameraButton: '#F8F9FA',
+  danger: '#FF6B6B',      // Silme butonu için kırmızı renk
+  primaryLight: '#E0FFFF', // Çok açık turkuaz
+  primaryDark: '#008B8B', // Koyu turkuaz
 };
 
 export const FONTS = {
-  regular: 'System',
-  medium: 'System',
-  bold: 'System',
+  regular: {
+    fontFamily: 'System',
+    fontWeight: '400',
+  },
+  medium: {
+    fontFamily: 'System',
+    fontWeight: '500',
+  },
+  bold: {
+    fontFamily: 'System',
+    fontWeight: '700',
+  },
+  light: {
+    fontFamily: 'System',
+    fontWeight: '300',
+  },
 };
 
 export const SIZES = {
@@ -28,24 +52,34 @@ export const SIZES = {
 };
 
 export const SHADOWS = {
-  light: {
-    shadowColor: '#000',
+  small: {
+    shadowColor: '#00CED1',
     shadowOffset: {
       width: 0,
       height: 2,
     },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.1,
     shadowRadius: 3.84,
     elevation: 2,
   },
   medium: {
-    shadowColor: '#000',
+    shadowColor: '#00CED1',
     shadowOffset: {
       width: 0,
       height: 4,
     },
-    shadowOpacity: 0.30,
-    shadowRadius: 4.65,
-    elevation: 4,
+    shadowOpacity: 0.15,
+    shadowRadius: 6.27,
+    elevation: 5,
+  },
+  large: {
+    shadowColor: '#00CED1',
+    shadowOffset: {
+      width: 0,
+      height: 7,
+    },
+    shadowOpacity: 0.2,
+    shadowRadius: 9.11,
+    elevation: 8,
   },
 }; 
