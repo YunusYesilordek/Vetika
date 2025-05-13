@@ -124,27 +124,25 @@ const MainTabs = () => {
 // Ana Navigasyon
 const AppNavigator = () => {
   return (
-    <NavigationContainer>
-      <Stack.Navigator
-        screenOptions={{
-          headerShown: false,
-        }}
-      >
-        {/* Ana Tab Navigator */}
-        <Stack.Screen name="Main" component={MainTabs} />
-        
-        {/* Diğer Ekranlar */}
-        <Stack.Screen name="Appointments" component={AppointmentScreen} />
-        <Stack.Screen name="PetDetails" component={PetDetailsScreen} />
-        
-        {/* Pet Ekleme Ekranları */}
-        <Stack.Screen name="PetName" component={PetNameScreen} />
-        <Stack.Screen name="PetSpecies" component={PetSpeciesScreen} />
-        <Stack.Screen name="PetGender" component={PetGenderScreen} />
-        <Stack.Screen name="PetAge" component={PetAgeScreen} />
-        <Stack.Screen name="PetPhoto" component={PetPhotoScreen} />
-      </Stack.Navigator>
-    </NavigationContainer>
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+      }}
+    >
+      {/* Ana Tab Navigator */}
+      <Stack.Screen name="Main" component={MainTabs} />
+      
+      {/* Diğer Ekranlar */}
+      <Stack.Screen name="Appointments" component={AppointmentScreen} />
+      <Stack.Screen name="PetDetails" component={PetDetailsScreen} />
+      
+      {/* Pet Ekleme Ekranları */}
+      <Stack.Screen name="PetName" component={PetNameScreen} />
+      <Stack.Screen name="PetSpecies" component={PetSpeciesScreen} />
+      <Stack.Screen name="PetGender" component={PetGenderScreen} />
+      <Stack.Screen name="PetAge" component={PetAgeScreen} />
+      <Stack.Screen name="PetPhoto" component={PetPhotoScreen} />
+    </Stack.Navigator>
   );
 };
 

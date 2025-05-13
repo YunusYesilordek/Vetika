@@ -1,38 +1,92 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Alert, Platform, ActivityIndicator } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { AppNavigationProp, RootStackParamList } from '../../navigation/types';
+import { RootStackParamList, RootStackNavigationProp } from '../../navigation/types';
 import { COLORS } from '../../constants/theme';
+import { usePetContext } from '../../context/PetContext';
+import { updatePetDetails, getPetDetails } from '../../services/api';
 
 const genderOptions = [
   {
-    id: 'male',
-    name: 'Erkek',
-    icon: 'male-outline' as const,
-    backgroundColor: '#E8F3FF'
+    id: 'erkek',
+    label: 'Erkek',
+    icon: 'male',
+    apiValue: 'erkek'
   },
   {
-    id: 'female',
-    name: 'Dişi',
-    icon: 'female-outline' as const,
-    backgroundColor: '#FFE8F3'
+    id: 'kız',
+    label: 'Dişi',
+    icon: 'female',
+    apiValue: 'kız'
   },
   {
-    id: 'unknown',
-    name: 'Bilmiyorum',
-    icon: 'help-circle-outline' as const,
-    backgroundColor: '#F5F5F5'
+    id: 'bilmiyorum',
+    label: 'Bilmiyorum',
+    icon: 'help-circle',
+    apiValue: 'bilmiyorum'
   }
 ];
 
 const PetGenderScreen = () => {
-  const navigation = useNavigation<AppNavigationProp>();
+  const navigation = useNavigation<RootStackNavigationProp>();
   const route = useRoute<RouteProp<RootStackParamList, 'PetGender'>>();
-  const { petName, species } = route.params;
+  const { updatePetData } = usePetContext();
+  const [isLoading, setIsLoading] = React.useState(false);
 
-  const handleGenderSelect = (gender: 'male' | 'female' | 'unknown') => {
-    navigation.navigate('PetAge', { petName, gender });
+  const isEditing = route.params?.isEditing;
+  const petId = route.params?.petId;
+  const currentGender = route.params?.currentGender;
+  const onUpdate = route.params?.onUpdate;
+
+  const handleGenderSelect = async (gender: string) => {
+    const selectedOption = genderOptions.find(option => option.id === gender);
+    if (!selectedOption) return;
+
+    if (isEditing && petId) {
+      try {
+        setIsLoading(true);
+        console.log('Güncellenecek cinsiyet:', selectedOption.apiValue);
+        
+        // Sadece geçerli cinsiyet değerlerini gönder
+        if (!['erkek', 'kız', 'bilmiyorum'].includes(selectedOption.apiValue)) {
+          Alert.alert('Hata', 'Geçersiz cinsiyet değeri');
+          return;
+        }
+
+        // Önce mevcut pet detaylarını al
+        const currentPetDetails = await getPetDetails(petId);
+        
+        // Tüm mevcut verileri ve yeni cinsiyeti gönder
+        const updateData = {
+          name: currentPetDetails.name,
+          species: currentPetDetails.species,
+          gender: selectedOption.apiValue,
+          age: currentPetDetails.age,
+          photo_url: currentPetDetails.photo_url,
+          allergies: currentPetDetails.allergies || '',
+          health_info: currentPetDetails.health_info || '',
+          general_info: currentPetDetails.general_info || ''
+        };
+        
+        const response = await updatePetDetails(petId, updateData);
+        
+        if (response.success) {
+          if (onUpdate) await onUpdate();
+          navigation.goBack();
+        } else {
+          throw new Error('Güncelleme başarısız');
+        }
+      } catch (error) {
+        console.error('Cinsiyet güncelleme hatası:', error);
+        Alert.alert('Hata', 'Cinsiyet güncellenirken bir hata oluştu.');
+      } finally {
+        setIsLoading(false);
+      }
+    } else {
+      updatePetData({ gender: selectedOption.apiValue });
+      navigation.navigate('PetAge', { isEditing: false });
+    }
   };
 
   return (
@@ -44,25 +98,44 @@ const PetGenderScreen = () => {
         >
           <Ionicons name="arrow-back" size={24} color={COLORS.primary} />
         </TouchableOpacity>
-        <Text style={styles.stepText}>3/6</Text>
+        {!isEditing && <Text style={styles.stepText}>3/5</Text>}
       </View>
 
-      <Text style={styles.title}>{petName}'ın cinsiyeti nedir?</Text>
+      <Text style={styles.title}>
+        {isEditing ? 'Cinsiyet Bilgisini Güncelle' : 'Evcil hayvanınızın cinsiyeti nedir?'}
+      </Text>
 
-      <View style={styles.card}>
-        <View style={styles.optionsContainer}>
-          {genderOptions.map((option) => (
-            <TouchableOpacity
-              key={option.id}
-              style={[styles.optionButton, { backgroundColor: option.backgroundColor }]}
-              onPress={() => handleGenderSelect(option.id as 'male' | 'female' | 'unknown')}
-            >
-              <Ionicons name={option.icon} size={40} color="#333333" style={styles.optionIcon} />
-              <Text style={styles.optionText}>{option.name}</Text>
-            </TouchableOpacity>
-          ))}
+      <View style={styles.genderOptions}>
+        {genderOptions.map((option) => (
+          <TouchableOpacity
+            key={option.id}
+            style={[
+              styles.genderOption,
+              currentGender === option.apiValue && styles.selectedOption
+            ]}
+            onPress={() => handleGenderSelect(option.id)}
+            disabled={isLoading}
+          >
+            <Ionicons 
+              name={option.icon as any} 
+              size={40} 
+              color={currentGender === option.apiValue ? '#FFFFFF' : COLORS.primary} 
+            />
+            <Text style={[
+              styles.genderText,
+              currentGender === option.apiValue && styles.selectedText
+            ]}>
+              {option.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {isLoading && (
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
-      </View>
+      )}
     </SafeAreaView>
   );
 };
@@ -70,62 +143,70 @@ const PetGenderScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.background
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    marginBottom: 20,
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 16
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
+    padding: 8
   },
   stepText: {
-    color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '600',
+    color: COLORS.textLight
   },
   title: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: 'bold',
-    color: '#FFFFFF',
-    paddingHorizontal: 20,
-    marginBottom: 30,
-    lineHeight: 36,
+    color: COLORS.text,
+    marginTop: 32,
+    marginHorizontal: 16,
+    marginBottom: 32
   },
-  card: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    padding: 20,
+  genderOptions: {
+    paddingHorizontal: 16
   },
-  optionsContainer: {
-    marginTop: 20,
-  },
-  optionButton: {
+  genderOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 20,
+    backgroundColor: COLORS.card,
     borderRadius: 12,
+    padding: 16,
     marginBottom: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 8
+      },
+      android: {
+        elevation: 4
+      }
+    })
   },
-  optionIcon: {
-    marginRight: 16,
+  selectedOption: {
+    backgroundColor: COLORS.primary
   },
-  optionText: {
-    fontSize: 16,
-    color: '#333333',
-    fontWeight: '500',
+  genderText: {
+    fontSize: 18,
+    color: COLORS.text,
+    marginLeft: 16,
+    fontWeight: '500'
   },
+  selectedText: {
+    color: '#FFFFFF'
+  },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center'
+  }
 });
 
 export default PetGenderScreen; 

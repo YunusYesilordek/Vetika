@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Image, Modal, TextInput } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Image, Modal, TextInput, Platform } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppNavigationProp, RootStackParamList } from '../../navigation/types';
 import { COLORS } from '../../constants/theme';
+import { usePetContext } from '../../context/PetContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const petSpecies = [
   {
@@ -42,23 +44,37 @@ const PetSpeciesScreen = () => {
   const [subSpecies, setSubSpecies] = useState('');
   const navigation = useNavigation<AppNavigationProp>();
   const route = useRoute<RouteProp<RootStackParamList, 'PetSpecies'>>();
-  const { petName } = route.params;
+  const { updatePetData } = usePetContext();
 
   const handleSpeciesSelect = (speciesId: string) => {
-    setSelectedSpecies(speciesId);
-    setShowModal(true);
+    const species = petSpecies.find(s => s.id === speciesId);
+    if (species) {
+      setSelectedSpecies(species.name);
+      setShowModal(true);
+    }
   };
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
+    if (!selectedSpecies || !subSpecies.trim()) return;
+
+    // API için species güncelle
+    updatePetData({ species: selectedSpecies });
+
+    // Yerel depolama için alt tür bilgisini kaydet
+    try {
+      const localData = {
+        subSpecies: subSpecies.trim()
+      };
+      await AsyncStorage.setItem('pet_species_local', JSON.stringify(localData));
+    } catch (error) {
+      console.error('Alt tür bilgisi kaydedilemedi:', error);
+    }
+
     setShowModal(false);
-    navigation.navigate('PetGender', {
-      petName,
-      species: selectedSpecies,
-      subSpecies: subSpecies
-    });
+    navigation.navigate('PetGender', { isEditing: false });
   };
 
-  const selectedPet = petSpecies.find(species => species.id === selectedSpecies);
+  const selectedPet = petSpecies.find(species => species.name === selectedSpecies);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -69,7 +85,7 @@ const PetSpeciesScreen = () => {
         >
           <Ionicons name="arrow-back" size={24} color={COLORS.primary} />
         </TouchableOpacity>
-        <Text style={styles.stepText}>2/6</Text>
+        <Text style={styles.stepText}>2/5</Text>
       </View>
 
       <Text style={styles.title}>Evcil hayvanınızın türünü seçin</Text>
@@ -98,14 +114,15 @@ const PetSpeciesScreen = () => {
       >
         <View style={styles.modalContainer}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Evcil hayvanınızın tam türü nedir?</Text>
+            <Text style={styles.modalTitle}>Alt Türü Belirtin</Text>
             
             <TextInput
               style={styles.input}
-              placeholder={selectedPet?.hint || ''}
+              placeholder={selectedPet?.hint || 'Alt tür yazın'}
               value={subSpecies}
               onChangeText={setSubSpecies}
               placeholderTextColor="#999999"
+              maxLength={50}
             />
 
             <View style={styles.modalButtons}>
@@ -120,11 +137,11 @@ const PetSpeciesScreen = () => {
               </TouchableOpacity>
 
               <TouchableOpacity 
-                style={[styles.modalButton, styles.confirmButton, !subSpecies && styles.confirmButtonDisabled]}
+                style={[styles.modalButton, styles.confirmButton, !subSpecies.trim() && styles.confirmButtonDisabled]}
                 onPress={handleConfirm}
-                disabled={!subSpecies}
+                disabled={!subSpecies.trim()}
               >
-                <Text style={styles.confirmButtonText}>Onayla</Text>
+                <Text style={styles.confirmButtonText}>Devam Et</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -137,134 +154,129 @@ const PetSpeciesScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.background
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    marginBottom: 20,
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 16
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
+    padding: 8
   },
   stepText: {
-    color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '600',
+    color: COLORS.textLight
   },
   title: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: 'bold',
-    color: '#FFFFFF',
-    paddingHorizontal: 20,
-    marginBottom: 30,
-    lineHeight: 36,
+    color: COLORS.text,
+    marginTop: 32,
+    marginHorizontal: 16
   },
   card: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    padding: 20,
+    backgroundColor: COLORS.card,
+    borderRadius: 16,
+    padding: 16,
+    margin: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 8
+      },
+      android: {
+        elevation: 4
+      }
+    })
   },
   speciesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    paddingHorizontal: 10,
-    paddingTop: 20,
+    justifyContent: 'space-between'
   },
   speciesItem: {
-    width: '45%',
-    alignItems: 'center',
-    marginBottom: 20,
+    width: '48%',
+    marginBottom: 16,
+    alignItems: 'center'
   },
   imageContainer: {
     width: '100%',
     aspectRatio: 1,
-    borderRadius: 25,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 10,
-    padding: 20,
+    marginBottom: 8
   },
   speciesImage: {
-    width: '100%',
-    height: '100%',
+    width: '60%',
+    height: '60%'
   },
   speciesName: {
     fontSize: 16,
-    color: '#333333',
-    fontWeight: '500',
+    color: COLORS.text,
+    fontWeight: '500'
   },
   modalContainer: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: 'flex-end'
   },
   modalContent: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 20,
-    width: '90%',
-    alignItems: 'center',
+    backgroundColor: COLORS.card,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24
   },
   modalTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#333333',
-    marginBottom: 20,
-    textAlign: 'center',
+    color: COLORS.text,
+    marginBottom: 16
   },
   input: {
-    width: '100%',
-    backgroundColor: '#F5F5F5',
-    borderRadius: 12,
-    padding: 15,
     fontSize: 16,
-    color: '#333333',
-    marginBottom: 20,
+    color: COLORS.text,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+    paddingVertical: 8,
+    marginBottom: 24
   },
   modalButtons: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '100%',
+    justifyContent: 'space-between'
   },
   modalButton: {
     flex: 1,
-    padding: 15,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginHorizontal: 5,
+    borderRadius: 8,
+    padding: 16,
+    alignItems: 'center'
   },
   cancelButton: {
-    backgroundColor: '#F5F5F5',
+    marginRight: 8,
+    backgroundColor: COLORS.border
   },
   confirmButton: {
-    backgroundColor: COLORS.primary,
+    marginLeft: 8,
+    backgroundColor: COLORS.primary
   },
   confirmButtonDisabled: {
-    opacity: 0.5,
+    backgroundColor: COLORS.border
   },
   cancelButtonText: {
-    color: '#333333',
+    color: COLORS.text,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '600'
   },
   confirmButtonText: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 16,
-    fontWeight: '600',
-  },
+    fontWeight: '600'
+  }
 });
 
 export default PetSpeciesScreen; 

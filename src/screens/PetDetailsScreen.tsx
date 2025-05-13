@@ -1,79 +1,58 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, TextInput, Modal } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, Image, ScrollView, TouchableOpacity, TextInput, Modal, Alert, ActivityIndicator, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../constants/theme';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
-import { RootStackParamList } from '../navigation/types';
+import { RootStackParamList, RootStackNavigationProp } from '../navigation/types';
+import { getPetDetails, addPetNote, updatePetDetails, deletePet } from '../services/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-interface Note {
-  id: string;
-  date: string;
-  text: string;
-  type: 'general' | 'medical' | 'allergy';
+interface PetDetails {
+  id: number;
+  user_id: number;
+  name: string;
+  age: number;
+  gender: string;
+  species: string;
+  photo_url: string;
+  allergies: string;
+  health_info: string;
+  general_info: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface LocalPetDetails {
+  birthDate?: string;
+  subSpecies?: string;
 }
 
 interface Appointment {
   id: string;
+  doctor: string;
   date: string;
   time: string;
-  doctor: string;
 }
 
-// Geçici veri
-const DUMMY_PET_DETAILS = {
-  id: '1',
-  name: 'Marshall',
-  species: 'Köpek',
-  subSpecies: 'Golden',
-  birthDate: '24/09/22',
-  gender: 'Erkek',
-  weight: '26.2',
-  weightDate: '12/08/23',
-  photoUrl: null,
-  appointments: [
-    {
-      id: '1',
-      date: '20/08/23',
-      time: '10:45',
-      doctor: 'Leyla',
-    },
-  ],
-  notes: [
-    {
-      id: '1',
-      date: '19/05/23',
-      text: 'Diyet maması alınacak! O başla...',
-      type: 'general' as const,
-    },
-    {
-      id: '2',
-      date: '12/05/23',
-      text: 'Pire tasması. Ve tedav...',
-      type: 'medical' as const,
-    },
-  ],
-};
+type NoteType = 'general' | 'medical' | 'allergy';
 
 const PetDetailsScreen = () => {
   const [showNoteModal, setShowNoteModal] = useState(false);
   const [newNote, setNewNote] = useState('');
-  const [selectedNoteType, setSelectedNoteType] = useState<Note['type']>('general');
+  const [selectedNoteType, setSelectedNoteType] = useState<NoteType>('general');
   const [isEditMode, setIsEditMode] = useState(false);
-  const [editedPet, setEditedPet] = useState(DUMMY_PET_DETAILS);
-  const [showWeightModal, setShowWeightModal] = useState(false);
-  const [newWeight, setNewWeight] = useState('');
-  const [showBirthDateModal, setShowBirthDateModal] = useState(false);
-  const [showGenderModal, setShowGenderModal] = useState(false);
-  const [showSpeciesModal, setShowSpeciesModal] = useState(false);
-  const [tempBirthDate, setTempBirthDate] = useState('');
-  const [tempGender, setTempGender] = useState('');
-  const [tempSpecies, setTempSpecies] = useState('');
-  const [tempSubSpecies, setTempSubSpecies] = useState('');
+  const [petDetails, setPetDetails] = useState<PetDetails | null>(null);
+  const [localDetails, setLocalDetails] = useState<LocalPetDetails>({});
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [showAgeModal, setShowAgeModal] = useState(false);
+  const [tempAge, setTempAge] = useState('');
+  const [showPhotoModal, setShowPhotoModal] = useState(false);
 
   const genderOptions = [
-    { id: 'male', label: 'Erkek' },
-    { id: 'female', label: 'Dişi' },
-    { id: 'unknown', label: 'Bilinmiyor' }
+    { id: 'erkek', label: 'Erkek', icon: 'male-outline' as const },
+    { id: 'kiz', label: 'Dişi', icon: 'female-outline' as const },
+    { id: 'bilmiyorum', label: 'Bilinmiyor', icon: 'help-circle-outline' as const }
   ];
 
   const speciesOptions = [
@@ -83,43 +62,139 @@ const PetDetailsScreen = () => {
     { id: 'other', name: 'Diğer', hint: 'Örn: Belçika Tavşanı' }
   ];
 
-  const navigation = useNavigation();
+  const navigation = useNavigation<RootStackNavigationProp>();
   const route = useRoute<RouteProp<RootStackParamList, 'PetDetails'>>();
   const { petId } = route.params;
 
-  const handleSaveChanges = () => {
-    // Backend bağlandığında burada API çağrısı yapılacak
-    setIsEditMode(false);
-    // Örnek: updatePet(petId, editedPet);
-  };
+  useEffect(() => {
+    fetchPetDetails();
+  }, [petId]);
 
-  const handleWeightUpdate = () => {
-    if (newWeight.trim()) {
-      setEditedPet(prev => ({
-        ...prev,
-        weight: newWeight,
-        weightDate: new Date().toLocaleDateString('tr-TR')
-      }));
-      setShowWeightModal(false);
-      setNewWeight('');
+  const fetchPetDetails = async () => {
+    try {
+      setIsLoading(true);
+      const data = await getPetDetails(petId);
+      console.log('Pet detayları:', data);
+      setPetDetails(data);
+      
+      // Yerel detayları getir
+      const localData = await AsyncStorage.getItem(`pet_${petId}_local`);
+      if (localData) {
+        const parsedLocalData = JSON.parse(localData);
+        console.log('Yerel detaylar:', parsedLocalData);
+        setLocalDetails(parsedLocalData);
+      }
+
+      // API'den gelen verileri yerel depolama ile birleştir
+      const defaultLocalDetails = {
+        birthDate: data.birth_date || '',
+        subSpecies: data.sub_species || ''
+      };
+
+      // Eğer yerel veri yoksa veya eksikse, API verilerini kullan
+      if (!localData) {
+        setLocalDetails(defaultLocalDetails);
+        await AsyncStorage.setItem(`pet_${petId}_local`, JSON.stringify(defaultLocalDetails));
+      } else {
+        // Yerel veriyi API verisiyle güncelle
+        const parsedLocalData = JSON.parse(localData);
+        const updatedLocalData = {
+          ...parsedLocalData,
+          birthDate: parsedLocalData.birthDate || defaultLocalDetails.birthDate,
+          subSpecies: parsedLocalData.subSpecies || defaultLocalDetails.subSpecies
+        };
+        setLocalDetails(updatedLocalData);
+        await AsyncStorage.setItem(`pet_${petId}_local`, JSON.stringify(updatedLocalData));
+      }
+    } catch (error) {
+      console.error('Pet detayları alınırken hata:', error);
+      Alert.alert(
+        'Hata',
+        'Pet bilgileri alınırken bir hata oluştu. Lütfen internet bağlantınızı kontrol edip tekrar deneyin.'
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleAddNote = () => {
-    if (newNote.trim()) {
-      const note: Note = {
-        id: Date.now().toString(),
-        date: new Date().toLocaleDateString('tr-TR'),
-        text: newNote.trim(),
-        type: selectedNoteType
+  const handleSaveChanges = async () => {
+    if (!petDetails) return;
+
+    try {
+      setIsLoading(true);
+      
+      // Mevcut değerleri kopyala
+      const currentData = { ...petDetails };
+      
+      // Cinsiyet kontrolü
+      if (!currentData.gender || !['erkek', 'kız', 'bilmiyorum'].includes(currentData.gender)) {
+        currentData.gender = 'bilmiyorum';
+      }
+
+      // API'ye gönderilecek veri
+      const updates = {
+        name: currentData.name,
+        species: currentData.species,
+        gender: currentData.gender,
+        age: currentData.age,
+        photo_url: currentData.photo_url,
+        allergies: currentData.allergies || '',
+        health_info: currentData.health_info || '',
+        general_info: currentData.general_info || ''
       };
-      // Burada note'u kaydetme işlemi yapılacak
+
+      console.log('Güncellenecek veriler:', updates);
+      
+      const response = await updatePetDetails(petId, updates);
+      
+      if (response.success) {
+        setPetDetails(response.data);
+        setIsEditMode(false);
+        Alert.alert('Başarılı', 'Bilgiler güncellendi.');
+      }
+    } catch (error) {
+      console.error('Güncelleme hatası:', error);
+      Alert.alert(
+        'Hata',
+        error instanceof Error ? error.message : 'Bilgiler güncellenirken bir hata oluştu.'
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAddNote = async () => {
+    if (!petDetails || !newNote.trim()) return;
+
+    try {
+      let updatedData = {};
+      switch (selectedNoteType) {
+        case 'allergy':
+          updatedData = { allergies: newNote.trim() };
+          break;
+        case 'medical':
+          updatedData = { health_info: newNote.trim() };
+          break;
+        case 'general':
+          updatedData = { general_info: newNote.trim() };
+          break;
+      }
+
+      await updatePetDetails(petId, updatedData);
+      
+      // Notlar listesini güncelle
+      const updatedDetails = await getPetDetails(petId);
+      setPetDetails(updatedDetails);
+      
       setNewNote('');
       setShowNoteModal(false);
+      Alert.alert('Başarılı', 'Not eklendi.');
+    } catch (error) {
+      Alert.alert('Hata', 'Not eklenirken bir hata oluştu.');
     }
   };
 
-  const getNoteIcon = (type: Note['type']) => {
+  const getNoteIcon = (type: NoteType) => {
     switch (type) {
       case 'medical':
         return 'medical-outline';
@@ -130,7 +205,7 @@ const PetDetailsScreen = () => {
     }
   };
 
-  const getNoteColor = (type: Note['type']) => {
+  const getNoteColor = (type: NoteType) => {
     switch (type) {
       case 'medical':
         return '#4CAF50';
@@ -141,37 +216,137 @@ const PetDetailsScreen = () => {
     }
   };
 
-  const handleBirthDateUpdate = () => {
-    if (tempBirthDate.trim()) {
-      setEditedPet(prev => ({
-        ...prev,
-        birthDate: tempBirthDate
-      }));
-      setShowBirthDateModal(false);
-      setTempBirthDate('');
+  const calculateAge = (birthDateStr: string): number => {
+    const birthDate = new Date(birthDateStr);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    
+    return age;
+  };
+
+  const renderNotes = () => {
+    if (!petDetails) return null;
+
+    const notes: Array<{
+      id: string;
+      type: NoteType;
+      text: string | undefined;
+      date: string;
+    }> = [
+      { id: '1', type: 'allergy' as NoteType, text: petDetails.allergies, date: petDetails.updated_at },
+      { id: '2', type: 'medical' as NoteType, text: petDetails.health_info, date: petDetails.updated_at },
+      { id: '3', type: 'general' as NoteType, text: petDetails.general_info, date: petDetails.updated_at }
+    ].filter(note => note.text); // Boş notları filtrele
+
+    return notes.map((note) => (
+      <View key={note.id} style={styles.noteCard}>
+        <View style={[styles.noteIcon, { backgroundColor: getNoteColor(note.type) + '20' }]}>
+          <Ionicons name={getNoteIcon(note.type)} size={24} color={getNoteColor(note.type)} />
+        </View>
+        <View style={styles.noteContent}>
+          <Text style={styles.noteText}>{note.text}</Text>
+          <Text style={styles.noteDate}>
+            {new Date(note.date).toLocaleDateString('tr-TR')}
+          </Text>
+        </View>
+      </View>
+    ));
+  };
+
+  const handleDeletePet = async () => {
+    Alert.alert(
+      'Evcil Hayvanı Sil',
+      'Bu evcil hayvanı silmek istediğinizden emin misiniz?',
+      [
+        {
+          text: 'İptal',
+          style: 'cancel'
+        },
+        {
+          text: 'Sil',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setIsLoading(true);
+              const response = await deletePet(petId);
+              if (response.success) {
+                Alert.alert('Başarılı', 'Evcil hayvan başarıyla silindi.', [
+                  {
+                    text: 'Tamam',
+                    onPress: () => {
+                      navigation.navigate('MainTabs', {
+                        screen: 'Pets'
+                      });
+                    }
+                  }
+                ]);
+              } else {
+                throw new Error('Silme işlemi başarısız');
+              }
+            } catch (error) {
+              Alert.alert('Hata', 'Evcil hayvan silinirken bir hata oluştu.');
+            } finally {
+              setIsLoading(false);
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const handleAgeUpdate = async () => {
+    if (!petDetails || !tempAge.trim()) {
+      Alert.alert('Hata', 'Lütfen geçerli bir yaş girin.');
+      return;
+    }
+
+    const age = parseInt(tempAge);
+    if (isNaN(age) || age < 0 || age > 30) {
+      Alert.alert('Hata', 'Lütfen 0-30 arasında geçerli bir yaş girin.');
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      
+      // Sadece yaş alanını güncelle
+      const response = await updatePetDetails(petId, { age });
+
+      if (response.success) {
+        setPetDetails(response.data);
+        setShowAgeModal(false);
+        setTempAge('');
+        Alert.alert('Başarılı', 'Yaş güncellendi.');
+      }
+    } catch (error) {
+      console.error('Yaş güncellenirken hata:', error);
+      Alert.alert(
+        'Hata',
+        'Yaş güncellenirken bir hata oluştu. Lütfen tekrar deneyin.'
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const handleGenderUpdate = (gender: string) => {
-    setEditedPet(prev => ({
-      ...prev,
-      gender: gender
-    }));
-    setShowGenderModal(false);
+  const normalizeGender = (gender: string | undefined) => {
+    if (!gender) return undefined;
+    // API'den gelen 'kız' değerini 'kiz' olarak normalize et
+    return gender.replace('ı', 'i');
   };
 
-  const handleSpeciesUpdate = () => {
-    if (tempSpecies && tempSubSpecies) {
-      setEditedPet(prev => ({
-        ...prev,
-        species: tempSpecies,
-        subSpecies: tempSubSpecies
-      }));
-      setShowSpeciesModal(false);
-      setTempSpecies('');
-      setTempSubSpecies('');
-    }
-  };
+  if (isLoading || !petDetails) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text>Yükleniyor...</Text>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -179,21 +354,229 @@ const PetDetailsScreen = () => {
       <View style={styles.header}>
         <TouchableOpacity 
           style={styles.backButton}
-          onPress={() => {
-            if (isEditMode) {
-              // Düzenleme modundan çıkarken değişiklikleri iptal et
-              setIsEditMode(false);
-              setEditedPet(DUMMY_PET_DETAILS);
-            } else {
-              navigation.goBack();
-            }
-          }}
+          onPress={() => navigation.goBack()}
         >
-          <Ionicons name={isEditMode ? "close" : "arrow-back"} size={24} color="#FFFFFF" />
+          <Ionicons name="arrow-back" size={24} color={COLORS.primary} />
         </TouchableOpacity>
-        
+        <Text style={styles.headerTitle}>Pet Detayları</Text>
+        <View style={styles.headerRight} />
+      </View>
+
+      <ScrollView style={styles.content}>
+        {/* Pet Photo Section */}
+        <View style={styles.photoSection}>
+          <TouchableOpacity 
+            style={[styles.petImageContainer, !petDetails?.photo_url && styles.placeholderContainer]}
+            onPress={() => {
+              if (isEditMode) {
+                navigation.navigate('PetPhoto', {
+                  isEditing: true,
+                  petId: petId,
+                  onUpdate: fetchPetDetails
+                });
+              } else if (petDetails?.photo_url) {
+                setShowPhotoModal(true);
+              }
+            }}
+          >
+            {petDetails?.photo_url ? (
+              <Image
+                source={{ uri: petDetails.photo_url }}
+                style={styles.petImage}
+              />
+            ) : (
+              <View style={styles.placeholderContent}>
+                <Ionicons name="paw-outline" size={60} color={COLORS.primary} />
+                {isEditMode && <Text style={styles.changePhotoText}>Fotoğraf Ekle</Text>}
+              </View>
+            )}
+            {isEditMode && (
+              <View style={styles.editPhotoOverlay}>
+                <Ionicons name="camera" size={24} color="#FFFFFF" />
+              </View>
+            )}
+          </TouchableOpacity>
+
+          <View style={styles.petInfoContainer}>
+            <TouchableOpacity 
+              onPress={() => {
+                if (isEditMode) {
+                  navigation.navigate('PetName', {
+                    isEditing: true,
+                    petId: petId,
+                    onUpdate: fetchPetDetails
+                  });
+                }
+              }}
+              disabled={!isEditMode}
+            >
+              <View style={styles.nameContainer}>
+                <Text style={[styles.petName, isEditMode && styles.editableText]}>
+                  {petDetails?.name}
+                </Text>
+                {isEditMode && (
+                  <Ionicons 
+                    name="create-outline" 
+                    size={20} 
+                    color={COLORS.primary} 
+                    style={styles.editIcon}
+                  />
+                )}
+              </View>
+            </TouchableOpacity>
+
+            <View style={styles.speciesInfoContainer}>
+              <TouchableOpacity 
+                onPress={() => {
+                  if (isEditMode) {
+                    navigation.navigate('PetSpecies', {
+                      isEditing: true,
+                      petId: petId,
+                      onUpdate: fetchPetDetails
+                    });
+                  }
+                }}
+                disabled={!isEditMode}
+                style={styles.speciesButton}
+              >
+                <View style={styles.mainSpeciesContainer}>
+                  <Ionicons name="paw" size={20} color={COLORS.primary} />
+                  <Text style={styles.mainSpeciesText}>
+                    {petDetails?.species}
+                  </Text>
+                  {isEditMode && (
+                    <Ionicons 
+                      name="create-outline" 
+                      size={16} 
+                      color={COLORS.primary} 
+                      style={styles.editIcon}
+                    />
+                  )}
+                </View>
+                {localDetails.subSpecies && (
+                  <Text style={styles.subSpeciesText}>
+                    {localDetails.subSpecies}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.statsContainer}>
+              <TouchableOpacity 
+                onPress={() => {
+                  if (isEditMode) {
+                    navigation.navigate('PetGender', {
+                      isEditing: true,
+                      petId: petId,
+                      onUpdate: fetchPetDetails
+                    });
+                  }
+                }}
+                disabled={!isEditMode}
+                style={styles.statButton}
+              >
+                <View style={styles.statIconContainer}>
+                  <Ionicons 
+                    name={genderOptions.find(g => g.id === normalizeGender(petDetails?.gender))?.icon || 'help-circle-outline'} 
+                    size={24} 
+                    color={COLORS.white}
+                  />
+                </View>
+                <Text style={styles.statLabel}>Cinsiyet</Text>
+                <Text style={[styles.statValue, isEditMode && styles.editableText]}>
+                  {genderOptions.find(g => g.id === normalizeGender(petDetails?.gender))?.label || 'Belirtilmemiş'}
+                </Text>
+                {isEditMode && <Ionicons name="create-outline" size={16} color={COLORS.primary} style={styles.smallEditIcon} />}
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                onPress={() => {
+                  if (isEditMode) {
+                    navigation.navigate('PetAge', {
+                      isEditing: true,
+                      petId: petId,
+                      onUpdate: fetchPetDetails
+                    });
+                  }
+                }}
+                disabled={!isEditMode}
+                style={styles.statButton}
+              >
+                <View style={[styles.statIconContainer, { backgroundColor: COLORS.secondary }]}>
+                  <Ionicons name="calendar-outline" size={24} color={COLORS.white} />
+                </View>
+                <Text style={styles.statLabel}>Yaş</Text>
+                <Text style={[styles.statValue, isEditMode && styles.editableText]}>
+                  {localDetails.birthDate 
+                    ? `${calculateAge(localDetails.birthDate)} yaş`
+                    : `${petDetails?.age || 0} yaş`}
+                </Text>
+                {isEditMode && <Ionicons name="create-outline" size={16} color={COLORS.primary} style={styles.smallEditIcon} />}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+
+        {/* Notlar Bölümü */}
+        <View style={styles.notesSection}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Notlar</Text>
+            <TouchableOpacity 
+              style={styles.addButton}
+              onPress={() => setShowNoteModal(true)}
+            >
+              <Ionicons name="add-circle" size={24} color={COLORS.primary} />
+              <Text style={styles.addButtonText}>Not Ekle</Text>
+            </TouchableOpacity>
+          </View>
+          {renderNotes()}
+          {(!petDetails.allergies && !petDetails.health_info && !petDetails.general_info) && (
+            <View style={styles.emptyNotesContainer}>
+              <Ionicons name="document-text-outline" size={48} color={COLORS.textLight} />
+              <Text style={styles.emptyNotesText}>Henüz not eklenmemiş</Text>
+            </View>
+          )}
+        </View>
+
+        {/* Randevular Bölümü */}
+        <View style={[styles.section, styles.lastSection]}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Veteriner Randevuları</Text>
+            <TouchableOpacity style={styles.addButton}>
+              <Ionicons name="add-circle" size={24} color={COLORS.primary} />
+              <Text style={styles.addButtonText}>Randevu Ekle</Text>
+            </TouchableOpacity>
+          </View>
+          {appointments.length > 0 ? (
+            appointments.map(appointment => (
+              <View key={appointment.id} style={styles.appointmentCard}>
+                <View style={styles.appointmentInfo}>
+                  <Text style={styles.doctorName}>Dr. {appointment.doctor}</Text>
+                  <Text style={styles.appointmentDate}>
+                    <Ionicons name="calendar-outline" size={16} color={COLORS.textLight} /> {appointment.date}
+                  </Text>
+                  <Text style={styles.appointmentTime}>
+                    <Ionicons name="time-outline" size={16} color={COLORS.textLight} /> {appointment.time}
+                  </Text>
+                </View>
+                <TouchableOpacity style={styles.editAppointmentButton}>
+                  <Ionicons name="create-outline" size={20} color={COLORS.primary} />
+                </TouchableOpacity>
+              </View>
+            ))
+          ) : (
+            <View style={styles.emptyNotesContainer}>
+              <Ionicons name="calendar-outline" size={48} color={COLORS.textLight} />
+              <Text style={styles.emptyNotesText}>Henüz randevu eklenmemiş</Text>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+
+      {/* Alt Butonlar */}
+      <View style={styles.bottomButtons}>
         <TouchableOpacity 
-          style={styles.editButton}
+          style={[styles.bottomButton, styles.editButton]}
           onPress={() => {
             if (isEditMode) {
               handleSaveChanges();
@@ -202,185 +585,31 @@ const PetDetailsScreen = () => {
             }
           }}
         >
-          <Ionicons name={isEditMode ? "checkmark" : "create-outline"} size={24} color="#FFFFFF" />
+          <Ionicons 
+            name={isEditMode ? "checkmark" : "create-outline"} 
+            size={24} 
+            color="#FFFFFF" 
+          />
+          <Text style={styles.bottomButtonText}>
+            {isEditMode ? "Kaydet" : "Düzenle"}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={[styles.bottomButton, styles.deleteButton]}
+          onPress={handleDeletePet}
+        >
+          <Ionicons name="trash-outline" size={24} color="#FFFFFF" />
+          <Text style={styles.bottomButtonText}>Sil</Text>
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.content}>
-      {/* Pet Photo */}
-        <View style={styles.photoSection}>
-          <TouchableOpacity 
-            style={[styles.petImage, !editedPet.photoUrl && styles.placeholderContainer]}
-            disabled={!isEditMode}
-            onPress={() => {
-              if (isEditMode) {
-                // Fotoğraf seçme işlemi backend bağlandığında eklenecek
-              }
-            }}
-          >
-            {editedPet.photoUrl ? (
-        <Image
-                source={{ uri: editedPet.photoUrl }}
-          style={styles.petImage}
-        />
-      ) : (
-              <View style={styles.placeholderContainer}>
-          <Ionicons name="paw-outline" size={60} color={COLORS.primary} />
-                {isEditMode && <Text style={styles.changePhotoText}>Fotoğraf Değiştir</Text>}
+      {/* Loading Indicator */}
+      {isLoading && (
+        <View style={styles.loadingOverlay}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
       )}
-          </TouchableOpacity>
-          <Text style={styles.petName}>{editedPet.name}</Text>
-          <Text style={styles.petBreed}>{editedPet.species} ({editedPet.subSpecies})</Text>
-          <Text style={styles.petAge}>{editedPet.gender} • {editedPet.birthDate} (11 ay)</Text>
-        </View>
-
-      {/* Bilgi Kartları */}
-        <View style={styles.infoSection}>
-          <View style={styles.infoCard}>
-            <View style={styles.infoRow}>
-              <Ionicons name="calendar-outline" size={24} color={COLORS.primary} />
-              <View style={styles.infoContent}>
-                <Text style={styles.infoLabel}>Doğum Tarihi</Text>
-                <TouchableOpacity 
-                  disabled={!isEditMode}
-                  onPress={() => isEditMode && setShowBirthDateModal(true)}
-                >
-                  <Text style={[styles.infoValue, isEditMode && styles.editableText]}>
-                    {editedPet.birthDate}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-            <View style={styles.infoRow}>
-              <Ionicons name="male-female-outline" size={24} color={COLORS.primary} />
-              <View style={styles.infoContent}>
-                <Text style={styles.infoLabel}>Cinsiyet</Text>
-                <TouchableOpacity 
-                  disabled={!isEditMode}
-                  onPress={() => isEditMode && setShowGenderModal(true)}
-                >
-                  <Text style={[styles.infoValue, isEditMode && styles.editableText]}>
-                    {editedPet.gender}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-            <View style={styles.infoRow}>
-              <Ionicons name="paw-outline" size={24} color={COLORS.primary} />
-              <View style={styles.infoContent}>
-                <Text style={styles.infoLabel}>Tür</Text>
-                <TouchableOpacity 
-                  disabled={!isEditMode}
-                  onPress={() => isEditMode && setShowSpeciesModal(true)}
-                >
-                  <Text style={[styles.infoValue, isEditMode && styles.editableText]}>
-                    {editedPet.species} ({editedPet.subSpecies})
-                  </Text>
-                </TouchableOpacity>
-              </View>
-        </View>
-        <View style={styles.infoRow}>
-              <Ionicons name="scale-outline" size={24} color={COLORS.primary} />
-              <View style={styles.infoContent}>
-                <Text style={styles.infoLabel}>Kilo</Text>
-                <TouchableOpacity 
-                  onPress={() => isEditMode && setShowWeightModal(true)}
-                  disabled={!isEditMode}
-                >
-                  <Text style={[styles.infoValue, isEditMode && styles.editableText]}>
-                    {editedPet.weight} kg ({editedPet.weightDate})
-                  </Text>
-          </TouchableOpacity>
-              </View>
-            </View>
-        </View>
-      </View>
-
-      {/* Randevular */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Veteriner Randevuları</Text>
-        {DUMMY_PET_DETAILS.appointments.map(appointment => (
-          <View key={appointment.id} style={styles.appointmentCard}>
-            <View style={styles.appointmentInfo}>
-              <Text style={styles.doctorName}>Dr. {appointment.doctor}</Text>
-              <Text style={styles.appointmentDate}>Tarih: {appointment.date}</Text>
-              <Text style={styles.appointmentTime}>Saat: {appointment.time}</Text>
-            </View>
-            <TouchableOpacity style={styles.editButton}>
-              <Text style={styles.editText}>düzenle</Text>
-            </TouchableOpacity>
-          </View>
-        ))}
-      </View>
-
-        {/* Notlar Bölümü */}
-        <View style={styles.notesSection}>
-        <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Notlar</Text>
-            <TouchableOpacity 
-              style={styles.addNoteButton}
-              onPress={() => setShowNoteModal(true)}
-            >
-              <Ionicons name="add-circle" size={24} color={COLORS.primary} />
-            </TouchableOpacity>
-          </View>
-
-          {DUMMY_PET_DETAILS.notes.map((note) => (
-            <View key={note.id} style={styles.noteCard}>
-              <View style={[styles.noteIcon, { backgroundColor: getNoteColor(note.type) + '20' }]}>
-                <Ionicons name={getNoteIcon(note.type)} size={24} color={getNoteColor(note.type)} />
-              </View>
-              <View style={styles.noteContent}>
-                <Text style={styles.noteText}>{note.text}</Text>
-                <Text style={styles.noteDate}>{note.date}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      </ScrollView>
-
-      {/* Kilo Güncelleme Modalı */}
-      <Modal
-        visible={showWeightModal}
-        transparent={true}
-        animationType="slide"
-      >
-        <View style={styles.modalContainer}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Yeni Kilo Girin</Text>
-            
-            <TextInput
-              style={styles.input}
-              placeholder="Kilogram cinsinden giriniz"
-              value={newWeight}
-              onChangeText={setNewWeight}
-              keyboardType="decimal-pad"
-              placeholderTextColor="#999999"
-            />
-
-            <View style={styles.modalButtons}>
-              <TouchableOpacity 
-                style={[styles.modalButton, styles.cancelButton]}
-                onPress={() => {
-                  setShowWeightModal(false);
-                  setNewWeight('');
-                }}
-              >
-                <Text style={styles.cancelButtonText}>İptal</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity 
-                style={[styles.modalButton, styles.confirmButton, !newWeight && styles.confirmButtonDisabled]}
-                onPress={handleWeightUpdate}
-                disabled={!newWeight}
-              >
-                <Text style={styles.confirmButtonText}>Güncelle</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
 
       {/* Not Ekleme Modalı */}
       <Modal
@@ -460,39 +689,41 @@ const PetDetailsScreen = () => {
         </View>
       </Modal>
 
-      {/* Doğum Tarihi Modalı */}
+      {/* Yaş Güncelleme Modalı */}
       <Modal
-        visible={showBirthDateModal}
+        visible={showAgeModal}
         transparent={true}
         animationType="slide"
       >
         <View style={styles.modalContainer}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Doğum Tarihi</Text>
+            <Text style={styles.modalTitle}>Yaş Güncelle</Text>
             
             <TextInput
               style={styles.input}
-              placeholder="GG/AA/YY formatında giriniz"
-              value={tempBirthDate}
-              onChangeText={setTempBirthDate}
+              placeholder="Yeni yaş girin"
+              value={tempAge}
+              onChangeText={setTempAge}
+              keyboardType="numeric"
               placeholderTextColor="#999999"
+              autoFocus
             />
 
             <View style={styles.modalButtons}>
               <TouchableOpacity 
                 style={[styles.modalButton, styles.cancelButton]}
                 onPress={() => {
-                  setShowBirthDateModal(false);
-                  setTempBirthDate('');
+                  setShowAgeModal(false);
+                  setTempAge('');
                 }}
               >
                 <Text style={styles.cancelButtonText}>İptal</Text>
               </TouchableOpacity>
 
               <TouchableOpacity 
-                style={[styles.modalButton, styles.confirmButton, !tempBirthDate && styles.confirmButtonDisabled]}
-                onPress={handleBirthDateUpdate}
-                disabled={!tempBirthDate}
+                style={[styles.modalButton, styles.confirmButton, !tempAge.trim() && styles.confirmButtonDisabled]}
+                onPress={handleAgeUpdate}
+                disabled={!tempAge.trim()}
               >
                 <Text style={styles.confirmButtonText}>Güncelle</Text>
               </TouchableOpacity>
@@ -501,140 +732,63 @@ const PetDetailsScreen = () => {
         </View>
       </Modal>
 
-      {/* Cinsiyet Modalı */}
+      {/* Fotoğraf Modalı */}
       <Modal
-        visible={showGenderModal}
+        visible={showPhotoModal}
         transparent={true}
-        animationType="slide"
+        animationType="fade"
+        onRequestClose={() => setShowPhotoModal(false)}
       >
-        <View style={styles.modalContainer}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Cinsiyet Seçin</Text>
-            
-            <View style={styles.optionsContainer}>
-              {genderOptions.map((option) => (
-                <TouchableOpacity
-                  key={option.id}
-                  style={[
-                    styles.optionButton,
-                    editedPet.gender === option.id && styles.selectedOption
-                  ]}
-                  onPress={() => handleGenderUpdate(option.id)}
-                >
-                  <Text style={[
-                    styles.optionText,
-                    editedPet.gender === option.id && styles.selectedOptionText
-                  ]}>{option.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
+        <TouchableOpacity 
+          style={styles.photoModalContainer} 
+          activeOpacity={1} 
+          onPress={() => setShowPhotoModal(false)}
+        >
+          <View style={styles.photoModalContent}>
+            <Image
+              source={{ uri: petDetails?.photo_url }}
+              style={styles.enlargedPhoto}
+              resizeMode="contain"
+            />
             <TouchableOpacity 
-              style={[styles.modalButton, styles.cancelButton]}
-              onPress={() => setShowGenderModal(false)}
+              style={styles.closeButton}
+              onPress={() => setShowPhotoModal(false)}
             >
-              <Text style={styles.cancelButtonText}>İptal</Text>
+              <Ionicons name="close-circle" size={32} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
-        </View>
+        </TouchableOpacity>
       </Modal>
-
-      {/* Tür Modalı */}
-      <Modal
-        visible={showSpeciesModal}
-        transparent={true}
-        animationType="slide"
-      >
-        <View style={styles.modalContainer}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Tür Seçin</Text>
-            
-            <View style={styles.optionsContainer}>
-              {speciesOptions.map((option) => (
-                <TouchableOpacity
-                  key={option.id}
-                  style={[
-                    styles.optionButton,
-                    tempSpecies === option.name && styles.selectedOption
-                  ]}
-                  onPress={() => setTempSpecies(option.name)}
-                >
-                  <Text style={[
-                    styles.optionText,
-                    tempSpecies === option.name && styles.selectedOptionText
-                  ]}>{option.name}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <TextInput
-              style={styles.input}
-              placeholder={speciesOptions.find(opt => opt.name === tempSpecies)?.hint || "Alt tür giriniz"}
-              value={tempSubSpecies}
-              onChangeText={setTempSubSpecies}
-              placeholderTextColor="#999999"
-            />
-
-            <View style={styles.modalButtons}>
-              <TouchableOpacity 
-                style={[styles.modalButton, styles.cancelButton]}
-                onPress={() => {
-                  setShowSpeciesModal(false);
-                  setTempSpecies('');
-                  setTempSubSpecies('');
-                }}
-              >
-                <Text style={styles.cancelButtonText}>İptal</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity 
-                style={[
-                  styles.modalButton,
-                  styles.confirmButton,
-                  (!tempSpecies || !tempSubSpecies) && styles.confirmButtonDisabled
-                ]}
-                onPress={handleSpeciesUpdate}
-                disabled={!tempSpecies || !tempSubSpecies}
-              >
-                <Text style={styles.confirmButtonText}>Güncelle</Text>
-          </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-      </View>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.background
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 60,
-    paddingBottom: 20,
-    backgroundColor: COLORS.primary,
+    paddingHorizontal: 16,
+    paddingTop: Platform.OS === 'ios' ? 48 : 16,
+    paddingBottom: 16,
+    backgroundColor: COLORS.background,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0,0,0,0.1)'
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    padding: 8,
   },
-  editButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text
+  },
+  headerRight: {
+    width: 40
   },
   content: {
     flex: 1,
@@ -644,62 +798,112 @@ const styles = StyleSheet.create({
     marginTop: -20,
   },
   photoSection: {
-    alignItems: 'center',
-    paddingVertical: 30,
-  },
-  petImage: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    marginBottom: 16,
-  },
-  placeholderContainer: {
-    backgroundColor: 'rgba(0,182,155,0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  petName: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.text,
-    marginBottom: 4,
-  },
-  petBreed: {
-    fontSize: 18,
-    color: COLORS.text,
-    marginBottom: 4,
-  },
-  petAge: {
-    fontSize: 16,
-    color: COLORS.textLight,
-  },
-  infoSection: {
-    paddingHorizontal: 20,
-  },
-  infoCard: {
     backgroundColor: COLORS.card,
     borderRadius: 20,
+    margin: 16,
     padding: 20,
     ...SHADOWS.medium,
   },
-  infoRow: {
+  petImageContainer: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    alignSelf: 'center',
+    overflow: 'hidden',
+    marginBottom: 20,
+    backgroundColor: COLORS.background,
+    ...SHADOWS.medium,
+  },
+  petImage: {
+    width: '100%',
+    height: '100%',
+  },
+  placeholderContent: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,182,155,0.1)',
+  },
+  petInfoContainer: {
+    alignItems: 'center',
+  },
+  nameContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 16,
   },
-  infoContent: {
-    marginLeft: 16,
-    flex: 1,
+  petName: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: COLORS.text,
   },
-  infoLabel: {
+  speciesInfoContainer: {
+    width: '100%',
+    marginBottom: 20,
+  },
+  speciesButton: {
+    backgroundColor: 'rgba(0,182,155,0.1)',
+    borderRadius: 12,
+    padding: 12,
+  },
+  mainSpeciesContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  mainSpeciesText: {
+    fontSize: 18,
+    color: COLORS.primary,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  subSpeciesText: {
     fontSize: 14,
     color: COLORS.textLight,
-    marginBottom: 2,
+    textAlign: 'center',
+    marginTop: 4,
   },
-  infoValue: {
+  statsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    width: '100%',
+    marginTop: 8,
+  },
+  statButton: {
+    alignItems: 'center',
+    flex: 1,
+    marginHorizontal: 8,
+  },
+  statIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: COLORS.textLight,
+    marginBottom: 4,
+  },
+  statValue: {
     fontSize: 16,
     color: COLORS.text,
     fontWeight: '500',
+  },
+  editableText: {
+    color: COLORS.primary,
+  },
+  smallEditIcon: {
+    marginLeft: 4,
+    marginTop: 2,
+  },
+  editIcon: {
+    marginLeft: 8,
   },
   notesSection: {
     padding: 20,
@@ -715,36 +919,50 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: COLORS.text,
   },
-  addNoteButton: {
-    padding: 4,
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.primary + '20',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  addButtonText: {
+    color: COLORS.primary,
+    marginLeft: 4,
+    fontWeight: '500',
   },
   noteCard: {
-    flexDirection: 'row',
     backgroundColor: COLORS.card,
-    borderRadius: 16,
+    borderRadius: 8,
     padding: 16,
-    marginBottom: 12,
-    ...SHADOWS.light,
+    marginBottom: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4
+      },
+      android: {
+        elevation: 2
+      }
+    })
   },
   noteIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
+    marginRight: 8
   },
   noteContent: {
-    flex: 1,
+    flex: 1
   },
   noteText: {
-    fontSize: 16,
+    fontSize: 14,
     color: COLORS.text,
-    marginBottom: 4,
+    marginBottom: 4
   },
   noteDate: {
-    fontSize: 14,
-    color: COLORS.textLight,
+    fontSize: 12,
+    color: COLORS.textLight
   },
   modalContainer: {
     flex: 1,
@@ -804,19 +1022,8 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     marginBottom: 20,
   },
-  addButton: {
-    backgroundColor: COLORS.primary,
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
   addButtonDisabled: {
     opacity: 0.7,
-  },
-  addButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
   },
   section: {
     marginTop: 24,
@@ -851,16 +1058,6 @@ const styles = StyleSheet.create({
   editText: {
     color: COLORS.primary,
     fontSize: 14,
-  },
-  editableText: {
-    color: COLORS.primary,
-    textDecorationLine: 'underline',
-  },
-  changePhotoText: {
-    color: COLORS.primary,
-    fontSize: 14,
-    marginTop: 8,
-    textAlign: 'center',
   },
   input: {
     backgroundColor: COLORS.card,
@@ -921,6 +1118,127 @@ const styles = StyleSheet.create({
   selectedOptionText: {
     color: COLORS.primary,
     fontWeight: '600',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.background
+  },
+  emptyNotesContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+    backgroundColor: COLORS.card,
+    borderRadius: 16,
+    marginTop: 16,
+  },
+  emptyNotesText: {
+    color: COLORS.textLight,
+    marginTop: 8,
+    fontSize: 16,
+  },
+  editAppointmentButton: {
+    padding: 8,
+  },
+  editPhotoOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 40,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderBottomLeftRadius: 60,
+    borderBottomRightRadius: 60
+  },
+  lastSection: {
+    marginBottom: 100 // Alt butonlar için boşluk
+  },
+  bottomButtons: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    padding: 16,
+    backgroundColor: COLORS.background,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.1)',
+    ...Platform.select({
+      ios: {
+        paddingBottom: 34 // iOS için safe area
+      }
+    })
+  },
+  bottomButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+    borderRadius: 12,
+    marginHorizontal: 8
+  },
+  bottomButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    marginLeft: 8
+  },
+  editButton: {
+    backgroundColor: COLORS.primary
+  },
+  deleteButton: {
+    backgroundColor: COLORS.danger
+  },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255,255,255,0.8)',
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  placeholderContainer: {
+    backgroundColor: 'rgba(0,182,155,0.1)',
+  },
+  changePhotoText: {
+    color: COLORS.primary,
+    fontSize: 14,
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  infoIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.primary + '20',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  photoModalContainer: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  photoModalContent: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  enlargedPhoto: {
+    width: '90%',
+    height: '90%',
+    borderRadius: 20,
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 40,
+    right: 20,
+    padding: 10,
   },
 });
 

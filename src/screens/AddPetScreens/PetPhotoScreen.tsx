@@ -1,53 +1,164 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Image, Platform, Alert } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { AppNavigationProp, RootStackParamList } from '../../navigation/types';
+import { RootStackNavigationProp, RootStackParamList } from '../../navigation/types';
 import { COLORS } from '../../constants/theme';
+import { usePetContext } from '../../context/PetContext';
+import { addPet, getPetDetails, updatePetDetails } from '../../services/api';
+
+// Cloudinary bilgileri
+const CLOUDINARY_URL = 'https://api.cloudinary.com/v1_1/dj2nuhlpz/upload';
+const UPLOAD_PRESET = 'vethub-preset';
 
 const PetPhotoScreen = () => {
   const [image, setImage] = useState<string | null>(null);
-  const navigation = useNavigation<AppNavigationProp>();
+  const [isLoading, setIsLoading] = useState(false);
+  const navigation = useNavigation<RootStackNavigationProp>();
   const route = useRoute<RouteProp<RootStackParamList, 'PetPhoto'>>();
-  const { petName, age } = route.params;
+  const { petData, resetPetData } = usePetContext();
+  
+  const isEditing = route.params?.isEditing;
+  const petId = route.params?.petId;
+  const onUpdate = route.params?.onUpdate;
 
-  const pickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    
-    if (status !== 'granted') {
-      alert('Fotoğraf seçebilmek için izin vermeniz gerekmektedir.');
-      return;
-    }
+  const uploadToCloudinary = async (uri: string) => {
+    try {
+      // Fotoğrafı formData olarak hazırla
+      const formData = new FormData();
+      const fileType = 'image/jpeg';
+      const fileName = 'photo.jpg';
+      
+      // @ts-ignore - React Native'in FormData implementasyonu farklı
+      formData.append('file', { uri, type: fileType, name: fileName });
+      formData.append('upload_preset', UPLOAD_PRESET);
 
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 1,
-    });
+      // Cloudinary'ye yükle
+      const response = await fetch(CLOUDINARY_URL, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'multipart/form-data',
+        },
+      });
 
-    if (!result.canceled) {
-      setImage(result.assets[0].uri);
+      const data = await response.json();
+      return data.secure_url; // HTTPS URL döner
+    } catch (error) {
+      console.error('Cloudinary yükleme hatası:', error);
+      throw new Error('Fotoğraf yüklenirken bir hata oluştu');
     }
   };
 
-  const takePhoto = async () => {
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    
-    if (status !== 'granted') {
-      alert('Fotoğraf çekebilmek için kamera izni vermeniz gerekmektedir.');
-      return;
+  const handleImageSelection = async (useCamera: boolean) => {
+    try {
+      // İzin kontrolü
+      const { status } = useCamera 
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      
+      if (status !== 'granted') {
+        Alert.alert(
+          'İzin Gerekli', 
+          useCamera 
+            ? 'Fotoğraf çekebilmek için kamera izni vermeniz gerekmektedir.'
+            : 'Fotoğraf seçebilmek için izin vermeniz gerekmektedir.'
+        );
+        return;
+      }
+
+      // Fotoğraf seçme/çekme
+      const result = useCamera
+        ? await ImagePicker.launchCameraAsync({
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 0.8,
+          })
+        : await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: true,
+            aspect: [1, 1],
+            quality: 0.8,
+          });
+
+      if (!result.canceled && result.assets[0].uri) {
+        // Önce Cloudinary'ye yükle
+        const cloudinaryUrl = await uploadToCloudinary(result.assets[0].uri);
+        setImage(cloudinaryUrl);
+      }
+    } catch (error) {
+      console.error(useCamera ? 'Kamera hatası:' : 'Fotoğraf seçme hatası:', error);
+      Alert.alert('Hata', 'Fotoğraf işlenirken bir hata oluştu.');
     }
+  };
 
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 1,
-    });
+  const handleSubmit = async () => {
+    try {
+      setIsLoading(true);
 
-    if (!result.canceled) {
-      setImage(result.assets[0].uri);
+      if (isEditing && petId) {
+        // Önce mevcut pet detaylarını al
+        const currentPetDetails = await getPetDetails(petId);
+        
+        // Tüm mevcut verileri ve yeni fotoğrafı gönder
+        const updateData = {
+          name: currentPetDetails.name,
+          species: currentPetDetails.species,
+          gender: currentPetDetails.gender,
+          age: currentPetDetails.age,
+          photo_url: image || currentPetDetails.photo_url,
+          allergies: currentPetDetails.allergies || '',
+          health_info: currentPetDetails.health_info || '',
+          general_info: currentPetDetails.general_info || ''
+        };
+        
+        const response = await updatePetDetails(petId, updateData);
+        
+        if (response.success) {
+          if (onUpdate) await onUpdate();
+          navigation.goBack();
+        } else {
+          throw new Error('Güncelleme başarısız');
+        }
+      } else {
+        // Gerekli alanların dolu olduğunu kontrol et
+        if (!petData.name || !petData.species || !petData.gender) {
+          Alert.alert('Hata', 'Lütfen tüm zorunlu alanları doldurun.');
+          return;
+        }
+
+        const finalPetData = {
+          ...petData,
+          photo_url: image || '',
+          allergies: '',
+          health_info: '',
+          general_info: ''
+        };
+
+        const response = await addPet(finalPetData);
+
+        if (response && response.success) {
+          resetPetData();
+          Alert.alert('Başarılı', 'Evcil hayvanınız başarıyla eklendi!', [
+            { 
+              text: 'Tamam', 
+              onPress: () => navigation.navigate('MainTabs', { screen: 'Pets' })
+            }
+          ]);
+        } else {
+          throw new Error('API yanıtı başarısız');
+        }
+      }
+    } catch (error) {
+      console.error('Hata detayı:', error);
+      Alert.alert(
+        'Hata',
+        isEditing ? 'Fotoğraf güncellenirken bir hata oluştu.' : 'Evcil hayvan eklenirken bir hata oluştu. Lütfen tüm bilgileri kontrol edip tekrar deneyin.'
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -60,41 +171,52 @@ const PetPhotoScreen = () => {
         >
           <Ionicons name="arrow-back" size={24} color={COLORS.primary} />
         </TouchableOpacity>
-        <Text style={styles.stepText}>5/6</Text>
+        <Text style={styles.stepText}>5/5</Text>
       </View>
 
-      <Text style={styles.title}>{petName} için bir fotoğraf seçin</Text>
+      <Text style={styles.title}>Evcil hayvanınızın fotoğrafını ekleyin</Text>
 
       <View style={styles.card}>
-        <View style={styles.photoContainer}>
+        <TouchableOpacity 
+          style={[styles.photoContainer, !image && styles.emptyPhotoContainer]}
+          onPress={() => handleImageSelection(false)}
+        >
           {image ? (
             <Image source={{ uri: image }} style={styles.photo} />
           ) : (
-            <View style={styles.placeholder}>
-              <Ionicons name="image-outline" size={60} color="#CCCCCC" />
-              <Text style={styles.placeholderText}>Fotoğraf eklemek için dokunun</Text>
+            <View style={styles.placeholderContainer}>
+              <Ionicons name="camera" size={40} color={COLORS.primary} />
+              <Text style={styles.placeholderText}>Fotoğraf Ekle</Text>
             </View>
           )}
-        </View>
+        </TouchableOpacity>
 
         <View style={styles.buttonContainer}>
-          <TouchableOpacity style={styles.photoButton} onPress={pickImage}>
-            <Ionicons name="images-outline" size={24} color="#333333" />
+          <TouchableOpacity 
+            style={[styles.button, styles.galleryButton]}
+            onPress={() => handleImageSelection(false)}
+          >
+            <Ionicons name="images-outline" size={24} color={COLORS.text} />
             <Text style={styles.buttonText}>Galeriden Seç</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.photoButton} onPress={takePhoto}>
-            <Ionicons name="camera-outline" size={24} color="#333333" />
+          <TouchableOpacity 
+            style={[styles.button, styles.cameraButton]}
+            onPress={() => handleImageSelection(true)}
+          >
+            <Ionicons name="camera-outline" size={24} color={COLORS.text} />
             <Text style={styles.buttonText}>Fotoğraf Çek</Text>
           </TouchableOpacity>
         </View>
 
         <TouchableOpacity 
-          style={[styles.nextButton, !image && styles.nextButtonDisabled]}
-          onPress={() => navigation.navigate('Main')}
-          disabled={!image}
+          style={[styles.submitButton, isLoading && styles.submitButtonDisabled]}
+          onPress={handleSubmit}
+          disabled={isLoading}
         >
-          <Text style={styles.nextButtonText}>İleri</Text>
+          <Text style={styles.submitButtonText}>
+            {isLoading ? 'Ekleniyor...' : 'Kaydet'}
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -104,109 +226,109 @@ const PetPhotoScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.background
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    marginBottom: 20,
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 16
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
+    padding: 8
   },
   stepText: {
-    color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '600',
+    color: COLORS.textLight
   },
   title: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: 'bold',
-    color: '#FFFFFF',
-    paddingHorizontal: 20,
-    marginBottom: 30,
-    lineHeight: 36,
+    color: COLORS.text,
+    marginTop: 32,
+    marginHorizontal: 16
   },
   card: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    padding: 20,
+    backgroundColor: COLORS.card,
+    borderRadius: 16,
+    padding: 16,
+    margin: 16,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 8
+      },
+      android: {
+        elevation: 4
+      }
+    })
   },
   photoContainer: {
-    alignItems: 'center',
-    marginTop: 20,
-    marginBottom: 30,
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginBottom: 16
   },
-  photo: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-  },
-  placeholder: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
+  emptyPhotoContainer: {
     backgroundColor: '#F5F5F5',
     justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#CCCCCC',
-    borderStyle: 'dashed',
+    alignItems: 'center'
+  },
+  photo: {
+    width: '100%',
+    height: '100%'
+  },
+  placeholderContainer: {
+    alignItems: 'center'
   },
   placeholderText: {
-    color: '#999999',
-    fontSize: 14,
-    marginTop: 10,
-    textAlign: 'center',
+    marginTop: 8,
+    fontSize: 16,
+    color: COLORS.textLight
   },
   buttonContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 30,
+    marginBottom: 24
   },
-  photoButton: {
+  button: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F5F5F5',
-    padding: 16,
-    borderRadius: 12,
-    marginHorizontal: 8,
+    padding: 12,
+    borderRadius: 8,
+    marginHorizontal: 4
+  },
+  galleryButton: {
+    backgroundColor: '#F5F5F5'
+  },
+  cameraButton: {
+    backgroundColor: '#F5F5F5'
   },
   buttonText: {
-    color: '#333333',
-    fontSize: 14,
-    fontWeight: '500',
     marginLeft: 8,
+    fontSize: 14,
+    color: COLORS.text
   },
-  nextButton: {
+  submitButton: {
     backgroundColor: COLORS.primary,
+    borderRadius: 8,
     padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 'auto',
-    marginBottom: 20,
-    opacity: 1,
+    alignItems: 'center'
   },
-  nextButtonDisabled: {
-    opacity: 0.5,
+  submitButtonDisabled: {
+    opacity: 0.5
   },
-  nextButtonText: {
-    color: '#FFFFFF',
+  submitButtonText: {
+    color: COLORS.white,
     fontSize: 16,
-    fontWeight: '600',
-  },
+    fontWeight: '600'
+  }
 });
 
 export default PetPhotoScreen; 

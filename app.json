@@ -19,7 +19,8 @@
       "bundleIdentifier": "com.vetika.app",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Yakınınızdaki veteriner kliniklerini görebilmek için konum izninize ihtiyacımız var.",
-        "NSLocationAlwaysUsageDescription": "Yakınınızdaki veteriner kliniklerini görebilmek için konum izninize ihtiyacımız var."
+        "NSLocationAlwaysUsageDescription": "Yakınınızdaki veteriner kliniklerini görebilmek için konum izninize ihtiyacımız var.",
+        "allowsArbitraryLoads": true
       }
     },
     "android": {
@@ -30,11 +31,15 @@
       "package": "com.vetika.app",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION"
+        "ACCESS_FINE_LOCATION",
+        "INTERNET"
       ],
       "config": {
         "googleMaps": {
           "apiKey": "YOUR_GOOGLE_MAPS_API_KEY"
+        },
+        "networkSecurityConfig": {
+          "cleartextTrafficPermitted": true
         }
       },
       "enableProguardInReleaseBuilds": true,
@@ -47,7 +52,8 @@
       "extraProguardRules": "-keep class com.vetika.app.** { *; }"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
     },
     "plugins": [
       [
@@ -65,7 +71,21 @@
             "useLegacyPackaging": false
           }
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "The app accesses your photos to let you share them with your friends."
+        }
       ]
-    ]
+    ],
+    "experiments": {
+      "tsconfigPaths": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "your-project-id"
+      }
+    }
   }
 }
