@@ -10,6 +10,8 @@ import { PetProvider } from './src/context/PetContext';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from './src/constants/theme';
 import { checkAuthStatus } from './src/services/auth';
+import { Platform } from 'react-native';
+import { RootStackParamList, MainTabParamList } from './src/navigation/types';
 
 // Auth Stack
 import LoginScreen from './src/screens/auth/LoginScreen';
@@ -25,27 +27,10 @@ import PetSpeciesScreen from './src/screens/AddPetScreens/PetSpeciesScreen';
 import PetGenderScreen from './src/screens/AddPetScreens/PetGenderScreen';
 import PetAgeScreen from './src/screens/AddPetScreens/PetAgeScreen';
 import PetPhotoScreen from './src/screens/AddPetScreens/PetPhotoScreen';
+import AccountPrivacyScreen from './src/screens/AccountPrivacyScreen';
 
 // Enable screens
 enableScreens();
-
-type RootStackParamList = {
-  Login: undefined;
-  Register: undefined;
-  MainTabs: undefined;
-  PetDetails: undefined;
-  PetName: undefined;
-  PetSpecies: undefined;
-  PetGender: undefined;
-  PetAge: undefined;
-  PetPhoto: undefined;
-};
-
-type MainTabParamList = {
-  HomeTab: undefined;
-  Pets: undefined;
-  Profile: undefined;
-};
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -119,6 +104,26 @@ const Navigation = () => {
           <Stack.Screen name="PetGender" component={PetGenderScreen} />
           <Stack.Screen name="PetAge" component={PetAgeScreen} />
           <Stack.Screen name="PetPhoto" component={PetPhotoScreen} />
+          <Stack.Screen 
+            name="AccountPrivacy" 
+            component={AccountPrivacyScreen}
+            options={{
+              headerShown: true,
+              title: 'Hesap ve Gizlilik',
+              headerTintColor: COLORS.primary,
+              headerStyle: {
+                backgroundColor: '#fff',
+                ...Platform.select({
+                  android: {
+                    elevation: 0
+                  },
+                  ios: {
+                    shadowOpacity: 0
+                  }
+                })
+              }
+            }}
+          />
         </Stack.Group>
       )}
     </Stack.Navigator>
