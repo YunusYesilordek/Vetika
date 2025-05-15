@@ -3,7 +3,9 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 
 export type RootStackParamList = {
+  Main: undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
+  Appointments: undefined;
   PetName: {
     isEditing?: boolean;
     petId?: string;
@@ -32,16 +34,15 @@ export type RootStackParamList = {
     onUpdate?: () => Promise<void>;
   };
   PetDetails: { petId: string };
+  AccountPrivacy: undefined;
   Login: undefined;
   Register: undefined;
 };
 
 export type MainTabParamList = {
-  Home: undefined;
-  Shop: undefined;
+  HomeTab: undefined;
   Pets: undefined;
   Profile: undefined;
-  Settings: undefined;
 };
 
 export type MainTabNavigationProp = BottomTabNavigationProp<MainTabParamList>;

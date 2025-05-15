@@ -1,11 +1,13 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { login, register, logout, getStoredToken, getStoredUser } from '../services/auth';
+import { login, register, logout, getStoredToken, getStoredUser, updateProfile, uploadProfilePhoto } from '../services/auth';
 
 interface User {
   id: number;
   name: string;
+  lastName: string;
   email: string;
   role: string;
+  profilePhoto: string;
 }
 
 interface AuthContextType {
@@ -14,8 +16,17 @@ interface AuthContextType {
   isLoading: boolean;
   error: string | null;
   login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (userData: { 
+    name: string;
+    lastName: string;
+    email: string;
+    password: string;
+    role: string;
+    profilePhoto: string;
+  }) => Promise<void>;
   logout: () => Promise<void>;
+  updateProfile: (data: Partial<User>) => Promise<void>;
+  uploadProfilePhoto: (imageUri: string) => Promise<string>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -73,20 +84,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const handleRegister = async (name: string, email: string, password: string) => {
+  const handleRegister = async (userData: { 
+    name: string;
+    lastName: string;
+    email: string;
+    password: string;
+    role: string;
+    profilePhoto: string;
+  }) => {
     try {
       setError(null);
       setIsLoading(true);
-      const response = await register({ name, email, password, role: 'user' });
+      const response = await register({ 
+        ...userData,
+        role: 'user'
+      });
       
       if (response.success) {
         setUser(response.data);
         setToken(response.data.token);
+        console.log('Kayıt başarılı - Token:', response.data.token);
       } else {
-        throw new Error('Registration failed');
+        throw new Error('Kayıt başarısız');
       }
     } catch (error: any) {
-      setError(error.response?.data?.message || 'Kayıt olurken bir hata oluştu');
+      console.error('Kayıt hatası:', error);
+      setError(error.message || 'Kayıt olurken bir hata oluştu');
       throw error;
     } finally {
       setIsLoading(false);
@@ -105,6 +128,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const handleUpdateProfile = async (data: Partial<User>) => {
+    try {
+      setError(null);
+      setIsLoading(true);
+      const response = await updateProfile(data);
+      
+      if (response.success) {
+        setUser(response.data);
+      } else {
+        throw new Error('Profil güncellenemedi');
+      }
+    } catch (error: any) {
+      setError(error.response?.data?.message || 'Profil güncellenirken bir hata oluştu');
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleUploadProfilePhoto = async (imageUri: string) => {
+    try {
+      setError(null);
+      setIsLoading(true);
+      const photoUrl = await uploadProfilePhoto(imageUri);
+      return photoUrl;
+    } catch (error: any) {
+      setError(error.message || 'Profil fotoğrafı yüklenirken bir hata oluştu');
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const value = {
     user,
     token,
@@ -113,6 +169,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     login: handleLogin,
     register: handleRegister,
     logout: handleLogout,
+    updateProfile: handleUpdateProfile,
+    uploadProfilePhoto: handleUploadProfilePhoto,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

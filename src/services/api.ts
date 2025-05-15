@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { apiInstance } from './auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 interface PetData {
   name: string;
@@ -43,17 +44,19 @@ class ApiError extends Error {
   }
 }
 
-const handleApiError = (error: any): never => {
-  console.error('API Hatası:', error.response?.data || error.message);
-  
-  if (axios.isAxiosError(error)) {
-    throw new ApiError(
-      error.response?.data?.message || 'API isteği başarısız oldu',
-      error.response?.status
-    );
+const handleApiError = (error: unknown): never => {
+  if (error instanceof Error) {
+    console.error('API Hatası:', error.message);
+    if (axios.isAxiosError(error)) {
+      throw new ApiError(
+        error.response?.data?.message || 'API isteği başarısız oldu',
+        error.response?.status
+      );
+    }
+    throw new Error(error.message);
   }
-  
-  throw new ApiError('Beklenmeyen bir hata oluştu');
+  console.error('API Hatası:', error);
+  throw new Error('Beklenmeyen bir hata oluştu');
 };
 
 const API_URL = 'https://vet-hub-backend.onrender.com';
@@ -65,7 +68,25 @@ const DEFAULT_PET_IMAGES = {
 
 export const getToken = async () => {
   try {
-    const token = await AsyncStorage.getItem('userToken');
+    // İlk olarak normal token'ı kontrol et
+    let token = await AsyncStorage.getItem('token');
+    
+    // Eğer bulunamadıysa, alternatif anahtarı kontrol et
+    if (!token) {
+      token = await AsyncStorage.getItem('userToken');
+      if (token) {
+        console.log('Token "userToken" anahtarında bulundu');
+      }
+    } else {
+      console.log('Token "token" anahtarında bulundu');
+    }
+    
+    if (!token) {
+      console.warn('⚠️ Token bulunamadı! Kullanıcı giriş yapmamış olabilir');
+    } else {
+      console.log('Token bulundu:', token.substring(0, 15) + '...');
+    }
+    
     return token;
   } catch (error) {
     console.error('getToken error:', error);
@@ -73,8 +94,24 @@ export const getToken = async () => {
   }
 };
 
-export const uploadImage = async (imageUri: string): Promise<string> => {
+// Ağ durumunu kontrol eden yardımcı fonksiyon
+const checkNetworkConnection = async () => {
   try {
+    const response = await fetch('https://www.google.com');
+    return response.ok;
+  } catch (error) {
+    return false;
+  }
+};
+
+// Fotoğraf yükleme fonksiyonu (hayvan veya profil fotoğrafı için kullanılabilir)
+export const uploadImage = async (
+  imageUri: string, 
+  type: 'pet' | 'profile' = 'pet'
+): Promise<string> => {
+  try {
+    console.log(`${type === 'profile' ? 'Profil' : 'Hayvan'} fotoğrafı yükleniyor:`, imageUri);
+    
     // Dosya adını ve tipini ayarla
     const uriParts = imageUri.split('.');
     const fileType = uriParts[uriParts.length - 1];
@@ -83,30 +120,67 @@ export const uploadImage = async (imageUri: string): Promise<string> => {
     const formData = new FormData();
     formData.append('file', {
       uri: imageUri,
-      name: `photo.${fileType}`,
+      name: `${type}_photo.${fileType}`,
       type: `image/${fileType}`
     } as any);
 
+    // Headers'ı oluştur
+    const headers: any = {
+      'Content-Type': 'multipart/form-data',
+    };
+    
+    // Token ekle
+    const token = await getToken();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    
+    console.log('Fotoğraf yükleme isteği başlıyor...');
+    console.log('Hedef URL:', `${API_URL}/api/upload-photo`);
+    
     // API'ye gönder
     const response = await fetch(`${API_URL}/api/upload-photo`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${await getToken()}`,
-      },
+      headers: headers,
       body: formData
     });
+
+    // Response kontrolü
+    console.log('Fotoğraf yükleme yanıt durumu:', response.status);
+
+    // HTML yanıt mı?
+    const contentType = response.headers.get('content-type');
+    if (contentType && !contentType.includes('application/json')) {
+      const text = await response.text();
+      console.log('HTML yanıt:', text.substring(0, 200));
+      throw new Error('Sunucu beklenmeyen bir yanıt döndürdü');
+    }
 
     const data = await response.json();
     console.log('Fotoğraf yükleme yanıtı:', data);
 
-    if (!response.ok) {
+    if (!response.ok || !data.success) {
       throw new Error(data.message || 'Fotoğraf yüklenemedi');
     }
 
     return data.url;
   } catch (error) {
     console.error('Fotoğraf yükleme hatası:', error);
-    // Hata durumunda varsayılan fotoğrafı kullan
+    
+    // Geliştirme modundaysa varsayılan görsel döndür
+    if (__DEV__) {
+      console.warn('DEV modunda varsayılan fotoğraf döndürülüyor');
+      
+      // Profil mi yoksa hayvan fotoğrafı mı?
+      if (type === 'profile') {
+        return 'https://ui-avatars.com/api/?name=User&background=random';
+      } else {
+        // Kedi mi köpek mi olduğunu bilemeyiz, varsayılan kedi döndürelim
+        return DEFAULT_PET_IMAGES.kedi;
+      }
+    }
+    
+    // Hata durumunda boş string döndürmeyi tercih ediyoruz
     return '';
   }
 };
@@ -210,10 +284,10 @@ export const updatePetDetails = async (id: string, petData: Partial<PetData>): P
     }
 
     return response.data;
-  } catch (error) {
-    console.error('API Hatası detayları:', error.response?.data || error);
-    if (error instanceof Error) {
-      throw new Error(error.message);
+  } catch (err) {
+    console.error('API Hatası detayları:', err);
+    if (err instanceof Error) {
+      throw new Error(err.message);
     }
     throw new Error('Beklenmeyen bir hata oluştu');
   }
@@ -221,12 +295,129 @@ export const updatePetDetails = async (id: string, petData: Partial<PetData>): P
 
 export const getPets = async (): Promise<{success: boolean; data: PetResponse['data'][]}> => {
   try {
-    const response = await apiInstance.get('/pets');
-    console.log('getPets yanıtı:', response.data);
-    return response.data;
+    console.log('=== EVCİL HAYVANLAR LİSTESİ İSTEĞİ ===');
+
+    // Token'ı önce kontrol edelim
+    const token = await getToken();
+    console.log('Token kontrolü:', token ? 'Token var ✓' : 'Token yok ✗');
+    
+    if (!token) {
+      console.warn('⚠️ Oturum açık değil veya token bulunamadı!');
+    }
+
+    // Farklı URL'leri deneyelim
+    const urls = [
+      `${API_URL}/api/pets`,
+      'https://vet-hub-backend.onrender.com/api/pets'
+    ];
+    
+    let lastError: any = null;
+    let responseData: any = null;
+    
+    // Her URL'i sırayla deneyelim
+    for (const url of urls) {
+      try {
+        console.log(`${url} deneniyor...`);
+        
+        // Headers'ı doğru şekilde hazırlayalım
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        };
+        
+        // Token'ı MUTLAKA ekle
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+          console.log('Auth header eklendi:', `Bearer ${token.substring(0, 15)}...`);
+        }
+        
+        console.log('Headers:', JSON.stringify(headers));
+        
+        // Fetch API ile deneyelim
+        const fetchResponse = await fetch(url, {
+          method: 'GET',
+          headers: headers
+        });
+        
+        // Response bilgileri
+        console.log(`${url} - Status:`, fetchResponse.status);
+        const contentType = fetchResponse.headers.get('content-type');
+        
+        if (contentType && contentType.includes('application/json')) {
+          responseData = await fetchResponse.json();
+          console.log(`${url} - JSON yanıt:`, JSON.stringify(responseData).substring(0, 200));
+          
+          // Doğru formatta yanıt mı?
+          if (responseData?.success === true && Array.isArray(responseData.data)) {
+            console.log(`✅ ${url} başarılı! ${responseData.data.length} hayvan bulundu.`);
+            return responseData;
+          } else {
+            console.log(`⚠️ ${url} başarısız yanıt:`, responseData.message || 'Bilinmeyen hata');
+          }
+        } else {
+          // HTML vs. yanıt
+          const text = await fetchResponse.text();
+          console.log(`⚠️ ${url} HTML/Text yanıt:`, text.substring(0, 200));
+        }
+      } catch (err) {
+        lastError = err;
+        console.error(`❌ ${url} hata:`, err);
+      }
+    }
+    
+    // Hiçbir URL çalışmadıysa
+    if (lastError) {
+      console.error('Hiçbir endpoint çalışmadı. Son hata:', lastError);
+      throw new Error('Evcil hayvanlar yüklenirken hata: Sunucuya erişilemiyor');
+    }
+    
+    // Eğer yanıt alındıysa ama başarısızsa
+    if (responseData) {
+      console.error('Pets başarısız. Sunucu yanıtı:', JSON.stringify(responseData).substring(0, 200));
+      
+      // Backend mesajını göster
+      if (responseData.message && responseData.message.includes('tokken')) {
+        throw new Error('Oturum hatası: Yeniden giriş yapmalısınız');
+      }
+      
+      throw new Error(responseData.message || 'Evcil hayvan bilgileri alınamadı');
+    }
+    
+    throw new Error('Evcil hayvanlar yüklenirken beklenmeyen bir hata oluştu');
   } catch (error) {
     console.error('getPets error:', error);
-    return handleApiError(error);
+    
+    // Mock veri döndür (sadece geliştirme sırasında)
+    if (__DEV__) {
+      console.warn('⚠️ DEV MODUNDA MOCK VERİ DÖNDÜRÜLÜYOR!');
+      return {
+        success: true,
+        data: [
+          {
+            id: 1,
+            user_id: 1,
+            name: "Örnek Kedi",
+            age: 3,
+            gender: "erkek",
+            species: "Kedi",
+            photo_url: "https://raw.githubusercontent.com/yunusemreyakisan/vetika-app/main/assets/cat_1998592.png",
+            allergies: "Yok",
+            health_info: "Sağlıklı",
+            general_info: "Oyun oynamayı sever",
+            created_at: "2025-05-14T14:34:19.451Z",
+            updated_at: "2025-05-14T14:34:19.451Z"
+          }
+        ]
+      };
+    }
+    
+    if (error instanceof Error) {
+      throw new ApiError(error.message);
+    }
+    
+    throw new ApiError('Evcil hayvanlar yüklenirken bir hata oluştu');
+  } finally {
+    console.log('=== EVCİL HAYVANLAR LİSTESİ İSTEĞİ TAMAMLANDI ===');
   }
 };
 

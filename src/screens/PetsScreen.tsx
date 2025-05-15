@@ -28,18 +28,34 @@ const PetsScreen = () => {
   const fetchPets = async () => {
     try {
       setError(null);
+      setLoading(true);
+
+      // İnternet bağlantısını kontrol et
       const response = await getPets();
-      console.log('Pets response:', response);
       
+      if (!response) {
+        setError('Sunucuya bağlanılamadı. Lütfen internet bağlantınızı kontrol edin.');
+        return;
+      }
+
       if (response.success && Array.isArray(response.data)) {
         setPets(response.data);
       } else {
         setError('Veriler beklenmeyen formatta geldi.');
         console.error('Unexpected data format:', response);
       }
-    } catch (err) {
-      setError('Evcil hayvanlar yüklenirken bir hata oluştu. Lütfen tekrar deneyin.');
-      console.error('Evcil hayvanlar yüklenirken hata:', err);
+    } catch (error) {
+      if (error instanceof Error) {
+        // Network hatası kontrolü
+        if (error.message.includes('Network Error') || error.message.includes('bağlantı')) {
+          setError('İnternet bağlantınızı kontrol edin ve tekrar deneyin.');
+        } else {
+          setError(`Evcil hayvanlar yüklenirken hata oluştu: ${error.message}`);
+        }
+      } else {
+        setError('Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.');
+      }
+      console.error('Evcil hayvanlar yüklenirken hata:', error);
     } finally {
       setLoading(false);
       setRefreshing(false);
