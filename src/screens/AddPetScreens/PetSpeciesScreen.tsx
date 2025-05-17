@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Image, Modal, T
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppNavigationProp, RootStackParamList } from '../../navigation/types';
-import { COLORS } from '../../constants/theme';
+import { COLORS, FONT_STYLES } from '../../constants/theme';
 import { usePetContext } from '../../context/PetContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -83,28 +83,39 @@ const PetSpeciesScreen = () => {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={24} color={COLORS.primary} />
+          <Ionicons name="arrow-back" size={24} color={COLORS.white} />
         </TouchableOpacity>
-        <Text style={styles.stepText}>2/5</Text>
+        <Text style={styles.headerTitle}>Evcil hayvanınızın türünü seçin</Text>
+        <Text style={styles.headerSubtitle}>2/5</Text>
       </View>
 
-      <Text style={styles.title}>Evcil hayvanınızın türünü seçin</Text>
-
-      <View style={styles.card}>
-        <View style={styles.speciesGrid}>
-          {petSpecies.map((species) => (
-            <TouchableOpacity
-              key={species.id}
-              style={styles.speciesItem}
-              onPress={() => handleSpeciesSelect(species.id)}
-            >
-              <View style={[styles.imageContainer, { backgroundColor: species.backgroundColor }]}>
-                <Image source={species.image} style={styles.speciesImage} resizeMode="contain" />
-              </View>
-              <Text style={styles.speciesName}>{species.name}</Text>
-            </TouchableOpacity>
-          ))}
+      <View style={styles.content}>
+        <View style={styles.card}>
+          <View style={styles.speciesGrid}>
+            {petSpecies.map((species) => (
+              <TouchableOpacity
+                key={species.id}
+                style={styles.speciesCard}
+                onPress={() => handleSpeciesSelect(species.id)}
+              >
+                <View style={[styles.imageContainer, { backgroundColor: species.backgroundColor }]}>
+                  <Image source={species.image} style={styles.speciesImage} resizeMode="contain" />
+                </View>
+                <Text style={styles.speciesName}>{species.name}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
+      </View>
+
+      <View style={styles.buttonContainer}>
+        <TouchableOpacity 
+          style={[styles.nextButton, !selectedSpecies && styles.nextButtonDisabled]}
+          onPress={handleConfirm}
+          disabled={!selectedSpecies}
+        >
+          <Text style={styles.nextButtonText}>Devam Et</Text>
+        </TouchableOpacity>
       </View>
 
       <Modal
@@ -154,28 +165,27 @@ const PetSpeciesScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background
+    backgroundColor: COLORS.background,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 16
+    backgroundColor: COLORS.primary,
+    padding: 20,
+    paddingTop: 60,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
   },
-  backButton: {
-    padding: 8
+  headerTitle: {
+    ...FONT_STYLES.h1,
+    color: COLORS.white,
+    marginBottom: 8,
   },
-  stepText: {
-    fontSize: 16,
-    color: COLORS.textLight
+  headerSubtitle: {
+    ...FONT_STYLES.body1,
+    color: 'rgba(255,255,255,0.8)',
   },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.text,
-    marginTop: 32,
-    marginHorizontal: 16
+  content: {
+    flex: 1,
+    padding: 20,
   },
   card: {
     backgroundColor: COLORS.card,
@@ -194,15 +204,28 @@ const styles = StyleSheet.create({
       }
     })
   },
+  backButton: {
+    padding: 8
+  },
   speciesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between'
+    justifyContent: 'space-between',
+    marginTop: 20,
   },
-  speciesItem: {
+  speciesCard: {
     width: '48%',
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 16,
     marginBottom: 16,
-    alignItems: 'center'
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  speciesCardSelected: {
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryLight,
   },
   imageContainer: {
     width: '100%',
@@ -217,9 +240,26 @@ const styles = StyleSheet.create({
     height: '60%'
   },
   speciesName: {
-    fontSize: 16,
+    ...FONT_STYLES.body1,
     color: COLORS.text,
-    fontWeight: '500'
+    textAlign: 'center',
+  },
+  buttonContainer: {
+    marginTop: 'auto',
+    paddingBottom: 20,
+  },
+  nextButton: {
+    backgroundColor: COLORS.primary,
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  nextButtonText: {
+    ...FONT_STYLES.button,
+    color: COLORS.white,
+  },
+  nextButtonDisabled: {
+    backgroundColor: COLORS.border,
   },
   modalContainer: {
     flex: 1,

@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Alert, Platform
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList, RootStackNavigationProp } from '../../navigation/types';
-import { COLORS } from '../../constants/theme';
+import { COLORS, FONT_STYLES } from '../../constants/theme';
 import { usePetContext } from '../../context/PetContext';
 import { updatePetDetails, getPetDetails } from '../../services/api';
 
@@ -143,14 +143,68 @@ const PetGenderScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background
+    backgroundColor: COLORS.background,
   },
   header: {
+    backgroundColor: COLORS.primary,
+    padding: 20,
+    paddingTop: 60,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+  },
+  headerTitle: {
+    ...FONT_STYLES.h1,
+    color: COLORS.white,
+    marginBottom: 8,
+  },
+  headerSubtitle: {
+    ...FONT_STYLES.body1,
+    color: 'rgba(255,255,255,0.8)',
+  },
+  content: {
+    flex: 1,
+    padding: 20,
+  },
+  genderOptions: {
+    marginTop: 20,
+  },
+  genderOption: {
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 16
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  genderOptionSelected: {
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryLight,
+  },
+  genderIcon: {
+    marginRight: 16,
+  },
+  genderText: {
+    ...FONT_STYLES.body1,
+    color: COLORS.text,
+  },
+  buttonContainer: {
+    marginTop: 'auto',
+    paddingBottom: 20,
+  },
+  nextButton: {
+    backgroundColor: COLORS.primary,
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  nextButtonText: {
+    ...FONT_STYLES.button,
+    color: COLORS.white,
+  },
+  nextButtonDisabled: {
+    backgroundColor: COLORS.border,
   },
   backButton: {
     padding: 8
@@ -167,36 +221,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginBottom: 32
   },
-  genderOptions: {
-    paddingHorizontal: 16
-  },
-  genderOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.card,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8
-      },
-      android: {
-        elevation: 4
-      }
-    })
-  },
   selectedOption: {
     backgroundColor: COLORS.primary
-  },
-  genderText: {
-    fontSize: 18,
-    color: COLORS.text,
-    marginLeft: 16,
-    fontWeight: '500'
   },
   selectedText: {
     color: '#FFFFFF'

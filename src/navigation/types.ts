@@ -2,10 +2,35 @@ import { NavigatorScreenParams, NavigationProp } from '@react-navigation/native'
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 
+// Veteriner interfacesi tanımlıyorum
+export interface Veterinarian {
+  id: number;
+  name: string;
+  rating: number;
+  distance?: number;
+  distanceText?: string;
+  address: string;
+  location: {
+    latitude: number;
+    longitude: number;
+  };
+  services: string[];
+  isOpen: boolean;
+  openingHours: string;
+  imageUrl: string;
+  price: string;
+}
+
 export type RootStackParamList = {
   Main: undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
   Appointments: undefined;
+  VetDetail: {
+    vet: Veterinarian;
+  };
+  VetAppointment: {
+    vet: Veterinarian;
+  };
   PetName: {
     isEditing?: boolean;
     petId?: string;
@@ -42,6 +67,8 @@ export type RootStackParamList = {
 export type MainTabParamList = {
   HomeTab: undefined;
   Pets: undefined;
+  Calendar: undefined;
+  Favorites: undefined;
   Profile: undefined;
 };
 

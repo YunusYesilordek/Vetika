@@ -37,6 +37,23 @@ interface PetResponse {
   message?: string;
 }
 
+export interface PetDetails {
+  id: number;
+  user_id: number;
+  name: string;
+  age: number;
+  gender: string;
+  species: string;
+  photo_url: string;
+  allergies: string;
+  health_info: string;
+  general_info: string;
+  birth_date?: string;
+  sub_species?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 class ApiError extends Error {
   constructor(message: string, public statusCode?: number) {
     super(message);
@@ -187,6 +204,8 @@ export const uploadImage = async (
 
 export const addPet = async (petData: PetData): Promise<PetResponse> => {
   try {
+    console.log('===== EVCİL HAYVAN EKLEME İŞLEMİ BAŞLADI =====');
+    
     // Varsayılan fotoğraf URL'sini ayarla
     const defaultPhotoUrl = petData.species.toLowerCase().includes('kedi')
       ? DEFAULT_PET_IMAGES.kedi
@@ -198,27 +217,355 @@ export const addPet = async (petData: PetData): Promise<PetResponse> => {
       gender: petData.gender.toLowerCase()
     };
 
-    console.log('API isteği gönderiliyor:', transformedData);
-    const response = await apiInstance.post<PetResponse>('/pets', transformedData);
-    console.log('API yanıtı:', response.data);
-    return response.data;
-  } catch (error) {
+    console.log('📊 [addPet] İşlenmiş veri:', JSON.stringify(transformedData, null, 2));
+    
+    // 1. Token kontrolü - en güncel token'ı al
+    const token = await getToken();
+    console.log('🔑 [addPet] Token durumu:', token ? 'Token mevcut' : 'Token bulunamadı!');
+    if (token) {
+      console.log('🔑 [addPet] Token (ilk 30 karakter):', token.substring(0, 30));
+      
+      // Token formatı JWT ise (Bearer token) kontrol et
+      const parts = token.split('.');
+      if (parts.length === 3) {
+        try {
+          // Header kısmını decode et
+          const header = JSON.parse(atob(parts[0]));
+          console.log('🔑 [addPet] Token header:', JSON.stringify(header));
+          
+          // Payload (body) kısmını decode et
+          const payload = JSON.parse(atob(parts[1]));
+          console.log('🔑 [addPet] Token payload:', JSON.stringify(payload));
+          
+          // Token süresini kontrol et
+          if (payload.exp) {
+            const expiryDate = new Date(payload.exp * 1000);
+            const now = new Date();
+            const isExpired = expiryDate < now;
+            console.log('🔑 [addPet] Token süresi:', isExpired ? 'SÜRESİ DOLMUŞ! ⚠️' : 'Geçerli ✓');
+            console.log('🔑 [addPet] Token bitiş tarihi:', expiryDate.toLocaleString());
+          }
+        } catch (e) {
+          console.log('🔑 [addPet] Token decode edilemedi. JWT formatında olmayabilir.');
+        }
+      } else {
+        console.log('🔑 [addPet] Token JWT formatında değil');
+      }
+    } else {
+      console.error('🔑 [addPet] Token bulunamadı! Oturum açık olmayabilir.');
+    }
+    
+    // 2. Network durumu kontrolü
+    console.log('🌐 [addPet] Ağ durumu kontrolü yapılıyor...');
+    try {
+      const networkTestResponse = await fetch('https://www.google.com', { method: 'HEAD' });
+      console.log('🌐 [addPet] İnternet bağlantısı:', networkTestResponse.ok ? 'Aktif ✅' : 'Sorun var ❌');
+    } catch (netErr) {
+      console.error('🌐 [addPet] İnternet bağlantısında sorun tespit edildi:', netErr);
+    }
+    
+    // 3. Farklı endpoint'leri ve yöntemleri deneyelim
+    const endpointsToTry = [
+      { url: `${API_URL}/api/pets`, method: 'POST' },
+      { url: `${API_URL}/pets`, method: 'POST' },
+      { url: 'https://vet-hub-backend.onrender.com/api/pets', method: 'POST' }
+    ];
+    
+    let lastError = null;
+    let successData = null;
+    
+    for (const endpoint of endpointsToTry) {
+      try {
+        console.log(`\n🔄 [addPet] Endpoint deneniyor: ${endpoint.url} (${endpoint.method})`);
+        
+        // Headers hazırla (farklı kombinasyonlar)
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        };
+        
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+        
+        console.log('📋 [addPet] İstek başlıkları:', JSON.stringify(headers));
+        console.log('📦 [addPet] İstek gövdesi:', JSON.stringify(transformedData));
+        
+        // İstek zamanını kaydet
+        const requestStartTime = Date.now();
+        
+        // İsteği gönder
+        const response = await fetch(endpoint.url, {
+          method: endpoint.method,
+          headers: headers,
+          body: JSON.stringify(transformedData)
+        });
+        
+        // İstek süresini ölç
+        const requestDuration = Date.now() - requestStartTime;
+        console.log(`⏱️ [addPet] İstek süresi: ${requestDuration}ms`);
+        
+        // Yanıt başlıklarını logla
+        const responseHeaders: Record<string, string> = {};
+        response.headers.forEach((value, key) => {
+          responseHeaders[key] = value;
+        });
+        console.log('📋 [addPet] Yanıt başlıkları:', JSON.stringify(responseHeaders));
+        
+        // Yanıt durumunu kontrol et
+        console.log('📊 [addPet] Yanıt durumu:', response.status, response.statusText);
+        
+        // Yanıt içeriği
+        const contentType = response.headers.get('content-type');
+        console.log('📊 [addPet] Yanıt içerik tipi:', contentType);
+        
+        // Yanıtı önce ham metin olarak al, sonra JSON olarak parse et (eğer mümkünse)
+        let responseText = '';
+        try {
+          responseText = await response.text();
+          console.log('📄 [addPet] Ham yanıt:', responseText.length > 500 ? 
+                      responseText.substring(0, 500) + '... (kesildi)' : 
+                      responseText);
+          
+          // Eğer HTML yanıt geldiyse, Cloudflare veya başka bir sorun olabilir
+          if (responseText.includes('cloudflare') || responseText.includes('<html')) {
+            console.error('🚫 [addPet] Cloudflare veya HTML yanıtı tespit edildi!');
+            
+            // Cloudflare hatası ise, IP/CORS kısıtlaması olabilir
+            if (responseText.includes('403 Forbidden') && responseText.includes('cloudflare')) {
+              console.error('🚫 [addPet] Cloudflare 403 Forbidden hatası! IP adresi engellenmiş olabilir.');
+            }
+            
+            // Basit HTML parser ile daha fazla bilgi çıkar
+            const titleMatch = responseText.match(/<title>(.*?)<\/title>/);
+            if (titleMatch && titleMatch[1]) {
+              console.error('🚫 [addPet] HTML Başlık:', titleMatch[1]);
+            }
+            
+            // Devam et ve JSON olarak parse etmeyi deneme
+            lastError = new Error(`API yanıtı HTML içeriyor: ${titleMatch?.[1] || 'Bilinmeyen HTML yanıtı'}`);
+            continue;
+          }
+            
+          // JSON olarak parse et
+          if (contentType && contentType.includes('application/json')) {
+            const data = JSON.parse(responseText);
+            console.log('📊 [addPet] JSON yanıtı:', JSON.stringify(data, null, 2));
+            
+            if (response.ok && data.success) {
+              console.log('✅ [addPet] Başarılı yanıt alındı');
+              successData = data;
+              break;
+            } else {
+              console.error('❌ [addPet] Başarısız yanıt:', data.message || 'Bilinmeyen hata');
+              lastError = new Error(data.message || 'API yanıtı başarısız');
+            }
+          } else {
+            console.error('❌ [addPet] Yanıt JSON formatında değil');
+            lastError = new Error('API yanıtı JSON formatında değil');
+          }
+          
+        } catch (parseError) {
+          console.error('❌ [addPet] Yanıt işlenirken hata:', parseError);
+          console.error('❌ [addPet] Ham yanıt:', responseText);
+          lastError = parseError;
+        }
+        
+      } catch (endpointError: any) {
+        console.error(`❌ [addPet] ${endpoint.url} için hata:`, endpointError);
+        console.error('❌ [addPet] Hata detayı:', endpointError.stack || endpointError);
+        lastError = endpointError;
+      }
+    }
+    
+    // 4. Sonuçları değerlendir
+    if (successData) {
+      console.log('✅ [addPet] Evcil hayvan başarıyla eklendi:', successData);
+      console.log('===== EVCİL HAYVAN EKLEME İŞLEMİ BAŞARIYLA TAMAMLANDI =====');
+      return successData;
+    } else {
+      console.error('❌ [addPet] Tüm endpoint denemeleri başarısız oldu');
+      
+      // Geliştirici modunda mock yanıt döndür
+      if (__DEV__) {
+        console.warn('⚠️ [addPet] DEV modunda mock yanıt döndürülüyor');
+        return {
+          success: true,
+          message: 'DEV modunda mock başarı yanıtı',
+          data: {
+            id: Math.floor(Math.random() * 1000),
+            user_id: 1,
+            name: transformedData.name,
+            age: transformedData.age || 0,
+            gender: transformedData.gender,
+            species: transformedData.species,
+            photo_url: transformedData.photo_url,
+            allergies: transformedData.allergies || '',
+            health_info: transformedData.health_info || '',
+            general_info: transformedData.general_info || '',
+            birth_date: undefined,
+            sub_species: undefined,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          }
+        };
+      }
+      
+      throw lastError || new Error('Evcil hayvan eklenirken bir hata oluştu');
+    }
+    
+  } catch (error: any) {
+    console.error('❌ [addPet] Ana hata yakalayıcısı:', error);
+    console.error('❌ [addPet] Hata mesajı:', error.message);
+    console.error('❌ [addPet] Hata stack:', error.stack);
+    console.log('===== EVCİL HAYVAN EKLEME İŞLEMİ BAŞARISIZ OLDU =====');
     return handleApiError(error);
   }
 };
 
-export const getPetDetails = async (id: string): Promise<PetResponse['data']> => {
+export const getPetDetails = async (id: string): Promise<PetDetails> => {
   try {
-    const response = await apiInstance.get<PetResponse>(`/pets/${id}`);
-    
-    if (response.data.success) {
-      return response.data.data;
-    } else {
-      throw new Error(response.data.message || 'Pet detayları alınamadı');
+    console.log('=== PET DETAYLARI İSTEĞİ BAŞLADI ===');
+    console.log('Pet ID:', id);
+
+    const token = await getToken();
+    if (!token) {
+      console.error('❌ Token bulunamadı');
+      throw new Error('Oturum açık değil. Lütfen tekrar giriş yapın.');
     }
+
+    console.log('🔑 Token alındı:', token.substring(0, 15) + '...');
+
+    // API URL'lerini deneyelim
+    const urls = [
+      `${API_URL}/api/pets/${id}`,
+      `${API_URL}/pets/${id}`,
+      'https://vet-hub-backend.onrender.com/api/pets/' + id,
+      'https://vet-hub-backend.onrender.com/pets/' + id
+    ];
+
+    let lastError: any = null;
+    let responseData: any = null;
+
+    for (const url of urls) {
+      try {
+        console.log(`\n🔄 ${url} deneniyor...`);
+
+        const response = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+        });
+
+        console.log('📡 Yanıt durumu:', response.status);
+        console.log('📋 Content-Type:', response.headers.get('content-type'));
+
+        const contentType = response.headers.get('content-type');
+        if (contentType && !contentType.includes('application/json')) {
+          const text = await response.text();
+          console.log('⚠️ JSON olmayan yanıt:', text.substring(0, 200));
+          continue;
+        }
+
+        const data = await response.json();
+        console.log('📦 API yanıtı:', JSON.stringify(data).substring(0, 200));
+
+        if (response.ok && data.success) {
+          console.log('✅ Başarılı yanıt alındı');
+          responseData = data;
+          break;
+        } else {
+          console.log('❌ Başarısız yanıt:', data.message || 'Bilinmeyen hata');
+          lastError = new Error(data.message || 'Pet detayları alınamadı');
+        }
+      } catch (err) {
+        console.error(`❌ ${url} için hata:`, err);
+        lastError = err;
+      }
+    }
+
+    if (!responseData) {
+      console.error('❌ Hiçbir endpoint başarılı yanıt vermedi');
+      
+      // Geliştirme modunda mock veri döndür
+      if (__DEV__) {
+        console.warn('⚠️ DEV MODUNDA MOCK VERİ DÖNDÜRÜLÜYOR!');
+        return {
+          id: Number(id),
+          user_id: 1,
+          name: "Örnek Pet",
+          age: 3,
+          gender: "erkek",
+          species: "Kedi",
+          photo_url: "https://raw.githubusercontent.com/yunusemreyakisan/vetika-app/main/assets/cat_1998592.png",
+          allergies: "Yok",
+          health_info: "Sağlıklı",
+          general_info: "Oyun oynamayı sever",
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+      }
+      
+      throw lastError || new Error('Pet detayları alınamadı');
+    }
+
+    if (!responseData.data) {
+      console.error('❌ API yanıtında data yok:', responseData);
+      throw new Error('Pet detayları bulunamadı');
+    }
+
+    // API'den gelen veriyi dönüştür
+    const petData = {
+      id: Number(responseData.data.id),
+      user_id: Number(responseData.data.user_id),
+      name: responseData.data.name,
+      age: Number(responseData.data.age),
+      gender: responseData.data.gender,
+      species: responseData.data.species,
+      photo_url: responseData.data.photo_url,
+      allergies: responseData.data.allergies || '',
+      health_info: responseData.data.health_info || '',
+      general_info: responseData.data.general_info || '',
+      birth_date: responseData.data.birth_date,
+      sub_species: responseData.data.sub_species,
+      created_at: responseData.data.created_at,
+      updated_at: responseData.data.updated_at
+    };
+
+    console.log('✅ Dönüştürülmüş pet verisi:', petData);
+    console.log('=== PET DETAYLARI İSTEĞİ TAMAMLANDI ===\n');
+
+    return petData;
   } catch (error) {
-    console.error('Pet detayları alınırken hata:', error);
-    throw error;
+    console.error('❌ getPetDetails hatası:', error);
+    
+    // Geliştirme modunda mock veri döndür
+    if (__DEV__) {
+      console.warn('⚠️ DEV MODUNDA MOCK VERİ DÖNDÜRÜLÜYOR!');
+      return {
+        id: Number(id),
+        user_id: 1,
+        name: "Örnek Pet",
+        age: 3,
+        gender: "erkek",
+        species: "Kedi",
+        photo_url: "https://raw.githubusercontent.com/yunusemreyakisan/vetika-app/main/assets/cat_1998592.png",
+        allergies: "Yok",
+        health_info: "Sağlıklı",
+        general_info: "Oyun oynamayı sever",
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    if (error instanceof Error) {
+      throw new ApiError(error.message);
+    }
+    
+    throw new ApiError('Pet detayları alınırken beklenmeyen bir hata oluştu');
   }
 };
 
@@ -227,23 +574,221 @@ export const addPetNote = async (petId: string, noteData: {
   type: 'general' | 'medical' | 'allergy';
 }) => {
   try {
-    const response = await apiInstance.post(`/pets/${petId}/notes`, noteData);
-    return response.data;
-  } catch (error) {
-    throw error;
+    console.log('===== EVCİL HAYVAN NOTU EKLEME İŞLEMİ BAŞLADI =====');
+    console.log('📝 [addPetNote] Notun ekleneceği pet ID:', petId);
+    console.log('📋 [addPetNote] Eklenecek not verisi:', JSON.stringify(noteData, null, 2));
+    
+    // Veri doğrulama
+    if (!noteData.text) {
+      console.error('❌ [addPetNote] Not metni boş olamaz');
+      throw new Error('Not metni gereklidir');
+    }
+    
+    if (!noteData.type || !['general', 'medical', 'allergy'].includes(noteData.type)) {
+      console.error('❌ [addPetNote] Geçersiz not tipi:', noteData.type);
+      throw new Error('Geçerli bir not tipi seçin: general, medical, allergy');
+    }
+    
+    // Token kontrolü
+    const token = await getToken();
+    console.log('🔑 [addPetNote] Token durumu:', token ? 'Token mevcut' : 'Token bulunamadı!');
+    if (!token) {
+      console.error('❌ [addPetNote] Token bulunamadı! İşlem yapılamaz.');
+      throw new Error('Oturum açık değil. Lütfen tekrar giriş yapın.');
+    }
+    
+    // Farklı endpoint'leri deneyelim
+    const endpointsToTry = [
+      { url: `${API_URL}/api/pets/${petId}/notes`, method: 'POST' },
+      { url: `${API_URL}/pets/${petId}/notes`, method: 'POST' },
+      { url: 'https://vet-hub-backend.onrender.com/api/pets/' + petId + '/notes', method: 'POST' }
+    ];
+    
+    let lastError = null;
+    let successData = null;
+    
+    for (const endpoint of endpointsToTry) {
+      try {
+        console.log(`\n🔄 [addPetNote] Endpoint deneniyor: ${endpoint.url} (${endpoint.method})`);
+        
+        // Headers hazırla
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        };
+        
+        console.log('📋 [addPetNote] İstek başlıkları:', JSON.stringify(headers));
+        console.log('📦 [addPetNote] İstek gövdesi:', JSON.stringify(noteData));
+        
+        // İstek zamanını kaydet
+        const requestStartTime = Date.now();
+        
+        // İsteği gönder
+        const response = await fetch(endpoint.url, {
+          method: endpoint.method,
+          headers: headers,
+          body: JSON.stringify(noteData)
+        });
+        
+        // İstek süresini ölç
+        const requestDuration = Date.now() - requestStartTime;
+        console.log(`⏱️ [addPetNote] İstek süresi: ${requestDuration}ms`);
+        
+        // Yanıt durumunu kontrol et
+        console.log('📊 [addPetNote] Yanıt durumu:', response.status, response.statusText);
+        
+        // Yanıt içeriği
+        const contentType = response.headers.get('content-type');
+        console.log('📊 [addPetNote] Yanıt içerik tipi:', contentType);
+        
+        // Yanıtı önce ham metin olarak al
+        let responseText = '';
+        try {
+          responseText = await response.text();
+          console.log('📄 [addPetNote] Ham yanıt:', responseText.length > 500 ? 
+                      responseText.substring(0, 500) + '... (kesildi)' : 
+                      responseText);
+          
+          // HTML yanıt kontrolü
+          if (responseText.includes('cloudflare') || responseText.includes('<html')) {
+            console.error('🚫 [addPetNote] Cloudflare veya HTML yanıtı tespit edildi!');
+            
+            if (responseText.includes('403 Forbidden')) {
+              console.error('🚫 [addPetNote] 403 Forbidden hatası! Yetkilendirme sorunu olabilir.');
+            }
+            
+            const titleMatch = responseText.match(/<title>(.*?)<\/title>/);
+            if (titleMatch && titleMatch[1]) {
+              console.error('🚫 [addPetNote] HTML Başlık:', titleMatch[1]);
+            }
+            
+            lastError = new Error(`API yanıtı HTML içeriyor: ${titleMatch?.[1] || 'Bilinmeyen HTML yanıtı'}`);
+            continue;
+          }
+            
+          // JSON olarak parse et
+          if (contentType && contentType.includes('application/json')) {
+            const data = JSON.parse(responseText);
+            console.log('📊 [addPetNote] JSON yanıtı:', JSON.stringify(data, null, 2));
+            
+            if (response.ok && data.success) {
+              console.log('✅ [addPetNote] Başarılı yanıt alındı');
+              successData = data;
+              break;
+            } else {
+              console.error('❌ [addPetNote] Başarısız yanıt:', data.message || 'Bilinmeyen hata');
+              lastError = new Error(data.message || 'API yanıtı başarısız');
+            }
+          } else {
+            console.error('❌ [addPetNote] Yanıt JSON formatında değil');
+            lastError = new Error('API yanıtı JSON formatında değil');
+          }
+          
+        } catch (parseError) {
+          console.error('❌ [addPetNote] Yanıt işlenirken hata:', parseError);
+          console.error('❌ [addPetNote] Ham yanıt:', responseText);
+          lastError = parseError;
+        }
+        
+      } catch (endpointError: any) {
+        console.error(`❌ [addPetNote] ${endpoint.url} için hata:`, endpointError);
+        console.error('❌ [addPetNote] Hata detayı:', endpointError.stack || endpointError);
+        lastError = endpointError;
+      }
+    }
+    
+    // Sonuçları değerlendir
+    if (successData) {
+      console.log('✅ [addPetNote] Not başarıyla eklendi:', successData);
+      console.log('===== EVCİL HAYVAN NOTU EKLEME İŞLEMİ BAŞARIYLA TAMAMLANDI =====');
+      return successData;
+    } else {
+      console.error('❌ [addPetNote] Tüm endpoint denemeleri başarısız oldu');
+      
+      // Geliştirici modunda mock yanıt döndür
+      if (__DEV__) {
+        console.warn('⚠️ [addPetNote] DEV modunda mock yanıt döndürülüyor');
+        const mockResponse = {
+          success: true,
+          message: 'DEV modunda: Not başarıyla eklendi',
+          data: {
+            id: Math.floor(Math.random() * 1000),
+            pet_id: Number(petId),
+            text: noteData.text,
+            type: noteData.type,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          }
+        };
+        console.log('✅ [addPetNote] Mock yanıt:', mockResponse);
+        return mockResponse;
+      }
+      
+      throw lastError || new Error('Not eklenirken bir hata oluştu');
+    }
+    
+  } catch (error: any) {
+    console.error('❌ [addPetNote] Ana hata yakalayıcısı:', error);
+    console.error('❌ [addPetNote] Hata mesajı:', error.message);
+    console.error('❌ [addPetNote] Hata stack:', error.stack);
+    console.log('===== EVCİL HAYVAN NOTU EKLEME İŞLEMİ BAŞARISIZ OLDU =====');
+    
+    if (error instanceof Error) {
+      throw new Error(error.message);
+    }
+    throw new Error('Not eklenirken beklenmeyen bir hata oluştu');
   }
 };
 
 export const updatePetDetails = async (id: string, petData: Partial<PetData>): Promise<PetResponse> => {
   try {
-    console.log('API isteği gönderiliyor:', { id, data: petData });
+    console.log('===== EVCİL HAYVAN GÜNCELLEME İŞLEMİ BAŞLADI =====');
+    console.log('🔄 [updatePet] Güncellenecek pet ID:', id);
+    console.log('📝 [updatePet] Güncellenecek veriler:', JSON.stringify(petData, null, 2));
+
+    // 1. Token kontrolü
+    const token = await getToken();
+    console.log('🔑 [updatePet] Token durumu:', token ? 'Token mevcut' : 'Token bulunamadı!');
+    if (!token) {
+      console.error('❌ [updatePet] Token bulunamadı! İşlem yapılamaz.');
+      throw new Error('Oturum açık değil. Lütfen tekrar giriş yapın.');
+    }
+    
+    // 2. Önce mevcut pet bilgilerini al
+    console.log('🔍 [updatePet] Mevcut pet bilgileri alınıyor...');
+    let currentPetDetails: PetDetails;
+    
+    try {
+      currentPetDetails = await getPetDetails(id);
+      console.log('✅ [updatePet] Mevcut pet bilgileri alındı:', JSON.stringify(currentPetDetails, null, 2));
+    } catch (fetchError) {
+      console.error('❌ [updatePet] Mevcut pet bilgileri alınamadı:', fetchError);
+      throw new Error('Mevcut pet bilgileri alınamadı: ' + (fetchError instanceof Error ? fetchError.message : 'Bilinmeyen hata'));
+    }
+    
+    // 3. Mevcut veri ile güncellenecek veriyi birleştir
+    const updatedData = {
+      name: currentPetDetails.name,  // Özellikle name alanı API tarafından zorunlu
+      age: currentPetDetails.age,
+      gender: currentPetDetails.gender,
+      species: currentPetDetails.species,
+      photo_url: currentPetDetails.photo_url,
+      allergies: currentPetDetails.allergies,
+      health_info: currentPetDetails.health_info,
+      general_info: currentPetDetails.general_info,
+      // Varsa birth_date ve sub_species de eklenebilir
+      ...petData // Güncellenecek alanları üzerine yaz
+    };
+    
+    console.log('📋 [updatePet] Birleştirilmiş güncelleme verisi:', JSON.stringify(updatedData, null, 2));
 
     // Veri doğrulama ve normalizasyon
-    const normalizedData = { ...petData };
+    const normalizedData = { ...updatedData };
 
     // Cinsiyet kontrolü ve normalizasyonu
     if (normalizedData.gender) {
-      console.log('Gelen cinsiyet değeri:', normalizedData.gender);
+      console.log('📊 [updatePet] Gelen cinsiyet değeri:', normalizedData.gender);
       const validGenders = ['erkek', 'kız', 'bilmiyorum'];
       
       // Türkçe karakter düzeltmesi
@@ -251,7 +796,7 @@ export const updatePetDetails = async (id: string, petData: Partial<PetData>): P
       if (normalizedGender === 'kiz') {
         normalizedGender = 'kız';
       }
-      console.log('Normalize edilmiş cinsiyet:', normalizedGender);
+      console.log('📊 [updatePet] Normalize edilmiş cinsiyet:', normalizedGender);
 
       if (!validGenders.includes(normalizedGender)) {
         throw new Error('Geçersiz cinsiyet değeri. Geçerli değerler: erkek, kız, bilmiyorum');
@@ -261,6 +806,7 @@ export const updatePetDetails = async (id: string, petData: Partial<PetData>): P
 
     // Yaş kontrolü
     if (normalizedData.age !== undefined) {
+      console.log('📊 [updatePet] Gelen yaş değeri:', normalizedData.age);
       if (isNaN(normalizedData.age) || normalizedData.age < 0 || normalizedData.age > 30) {
         throw new Error('Geçersiz yaş değeri. Yaş 0-30 arasında olmalıdır.');
       }
@@ -268,26 +814,174 @@ export const updatePetDetails = async (id: string, petData: Partial<PetData>): P
 
     // Doğum tarihi kontrolü
     if (normalizedData.birth_date) {
+      console.log('📊 [updatePet] Gelen doğum tarihi:', normalizedData.birth_date);
       const birthDate = new Date(normalizedData.birth_date);
       if (isNaN(birthDate.getTime())) {
         throw new Error('Geçersiz doğum tarihi formatı');
       }
     }
-
-    // API isteği
-    const response = await apiInstance.put<PetResponse>(`/pets/${id}`, normalizedData);
-    console.log('API yanıtı:', response.data);
     
-    if (!response.data.success) {
-      console.error('API başarısız yanıt:', response.data);
-      throw new Error(response.data.message || 'Güncelleme başarısız oldu');
+    // 4. Farklı endpoint'leri ve yöntemleri deneyelim
+    const endpointsToTry = [
+      { url: `${API_URL}/api/pets/${id}`, method: 'PUT' },
+      { url: `${API_URL}/pets/${id}`, method: 'PUT' },
+      { url: 'https://vet-hub-backend.onrender.com/api/pets/' + id, method: 'PUT' }
+    ];
+    
+    let lastError = null;
+    let successData = null;
+    
+    for (const endpoint of endpointsToTry) {
+      try {
+        console.log(`\n🔄 [updatePet] Endpoint deneniyor: ${endpoint.url} (${endpoint.method})`);
+        
+        // Headers hazırla
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        };
+        
+        console.log('📋 [updatePet] İstek başlıkları:', JSON.stringify(headers));
+        console.log('📦 [updatePet] İstek gövdesi:', JSON.stringify(normalizedData));
+        
+        // İstek zamanını kaydet
+        const requestStartTime = Date.now();
+        
+        // İsteği gönder
+        const response = await fetch(endpoint.url, {
+          method: endpoint.method,
+          headers: headers,
+          body: JSON.stringify(normalizedData)
+        });
+        
+        // İstek süresini ölç
+        const requestDuration = Date.now() - requestStartTime;
+        console.log(`⏱️ [updatePet] İstek süresi: ${requestDuration}ms`);
+        
+        // Yanıt başlıklarını logla
+        const responseHeaders: Record<string, string> = {};
+        response.headers.forEach((value, key) => {
+          responseHeaders[key] = value;
+        });
+        console.log('📋 [updatePet] Yanıt başlıkları:', JSON.stringify(responseHeaders));
+        
+        // Yanıt durumunu kontrol et
+        console.log('📊 [updatePet] Yanıt durumu:', response.status, response.statusText);
+        
+        // Yanıt içeriği
+        const contentType = response.headers.get('content-type');
+        console.log('📊 [updatePet] Yanıt içerik tipi:', contentType);
+        
+        // Yanıtı önce ham metin olarak al, sonra JSON olarak parse et
+        let responseText = '';
+        try {
+          responseText = await response.text();
+          console.log('📄 [updatePet] Ham yanıt:', responseText.length > 500 ? 
+                     responseText.substring(0, 500) + '... (kesildi)' : 
+                     responseText);
+          
+          // Eğer HTML yanıt geldiyse, Cloudflare veya başka bir sorun olabilir
+          if (responseText.includes('cloudflare') || responseText.includes('<html')) {
+            console.error('🚫 [updatePet] Cloudflare veya HTML yanıtı tespit edildi!');
+            
+            // Cloudflare hatası ise, IP/CORS kısıtlaması olabilir
+            if (responseText.includes('403 Forbidden') && responseText.includes('cloudflare')) {
+              console.error('🚫 [updatePet] Cloudflare 403 Forbidden hatası! IP adresi engellenmiş olabilir.');
+            }
+            
+            // Basit HTML parser ile daha fazla bilgi çıkar
+            const titleMatch = responseText.match(/<title>(.*?)<\/title>/);
+            if (titleMatch && titleMatch[1]) {
+              console.error('🚫 [updatePet] HTML Başlık:', titleMatch[1]);
+            }
+            
+            // Devam et ve JSON olarak parse etmeyi deneme
+            lastError = new Error(`API yanıtı HTML içeriyor: ${titleMatch?.[1] || 'Bilinmeyen HTML yanıtı'}`);
+            continue;
+          }
+            
+          // JSON olarak parse et
+          if (contentType && contentType.includes('application/json')) {
+            const data = JSON.parse(responseText);
+            console.log('📊 [updatePet] JSON yanıtı:', JSON.stringify(data, null, 2));
+            
+            if (response.ok && data.success) {
+              console.log('✅ [updatePet] Başarılı yanıt alındı');
+              successData = data;
+              break;
+            } else {
+              // Daha detaylı hata mesajı
+              let errorMessage = 'API yanıtı başarısız';
+              if (data.message) {
+                errorMessage = data.message;
+              } else if (data.errors && Array.isArray(data.errors) && data.errors.length > 0) {
+                errorMessage = data.errors.map((err: any) => err.msg || err.message || JSON.stringify(err)).join(', ');
+              }
+              
+              console.error('❌ [updatePet] Başarısız yanıt:', errorMessage);
+              lastError = new Error(errorMessage);
+            }
+          } else {
+            console.error('❌ [updatePet] Yanıt JSON formatında değil');
+            lastError = new Error('API yanıtı JSON formatında değil');
+          }
+          
+        } catch (parseError) {
+          console.error('❌ [updatePet] Yanıt işlenirken hata:', parseError);
+          console.error('❌ [updatePet] Ham yanıt:', responseText);
+          lastError = parseError;
+        }
+        
+      } catch (endpointError: any) {
+        console.error(`❌ [updatePet] ${endpoint.url} için hata:`, endpointError);
+        console.error('❌ [updatePet] Hata detayı:', endpointError.stack || endpointError);
+        lastError = endpointError;
+      }
     }
-
-    return response.data;
-  } catch (err) {
-    console.error('API Hatası detayları:', err);
-    if (err instanceof Error) {
-      throw new Error(err.message);
+    
+    // Sonuçları değerlendir
+    if (successData) {
+      console.log('✅ [updatePet] Evcil hayvan başarıyla güncellendi:', successData);
+      console.log('===== EVCİL HAYVAN GÜNCELLEME İŞLEMİ BAŞARIYLA TAMAMLANDI =====');
+      return successData;
+    } else {
+      console.error('❌ [updatePet] Tüm endpoint denemeleri başarısız oldu');
+      
+      // Geliştirici modunda mock yanıt döndür
+      if (__DEV__) {
+        console.warn('⚠️ [updatePet] DEV modunda mock yanıt döndürülüyor');
+        return {
+          success: true,
+          message: 'DEV modunda: Evcil hayvan başarıyla güncellendi',
+          data: {
+            id: Number(id),
+            user_id: currentPetDetails.user_id,
+            name: normalizedData.name,
+            age: normalizedData.age,
+            gender: normalizedData.gender,
+            species: normalizedData.species,
+            photo_url: normalizedData.photo_url,
+            allergies: normalizedData.allergies,
+            health_info: normalizedData.health_info,
+            general_info: normalizedData.general_info,
+            created_at: currentPetDetails.created_at,
+            updated_at: new Date().toISOString()
+          }
+        };
+      }
+      
+      throw lastError || new Error('Evcil hayvan güncellenirken bir hata oluştu');
+    }
+    
+  } catch (error: any) {
+    console.error('❌ [updatePet] Ana hata yakalayıcısı:', error);
+    console.error('❌ [updatePet] Hata mesajı:', error.message);
+    console.error('❌ [updatePet] Hata stack:', error.stack);
+    console.log('===== EVCİL HAYVAN GÜNCELLEME İŞLEMİ BAŞARISIZ OLDU =====');
+    
+    if (error instanceof Error) {
+      throw new Error(error.message);
     }
     throw new Error('Beklenmeyen bir hata oluştu');
   }
@@ -423,9 +1117,144 @@ export const getPets = async (): Promise<{success: boolean; data: PetResponse['d
 
 export const deletePet = async (id: string): Promise<PetResponse> => {
   try {
-    const response = await apiInstance.delete<PetResponse>(`/pets/${id}`);
-    return response.data;
-  } catch (error) {
+    console.log('===== EVCİL HAYVAN SİLME İŞLEMİ BAŞLADI =====');
+    console.log('🗑️ [deletePet] Silinecek pet ID:', id);
+    
+    // 1. Token kontrolü
+    const token = await getToken();
+    console.log('🔑 [deletePet] Token durumu:', token ? 'Token mevcut' : 'Token bulunamadı!');
+    if (!token) {
+      console.error('❌ [deletePet] Token bulunamadı! İşlem yapılamaz.');
+      throw new Error('Oturum açık değil. Lütfen tekrar giriş yapın.');
+    }
+    
+    // 2. Farklı endpoint'leri deneyelim
+    const endpointsToTry = [
+      { url: `${API_URL}/api/pets/${id}`, method: 'DELETE' },
+      { url: `${API_URL}/pets/${id}`, method: 'DELETE' },
+      { url: 'https://vet-hub-backend.onrender.com/api/pets/' + id, method: 'DELETE' }
+    ];
+    
+    let lastError = null;
+    let successData = null;
+    
+    for (const endpoint of endpointsToTry) {
+      try {
+        console.log(`\n🔄 [deletePet] Endpoint deneniyor: ${endpoint.url} (${endpoint.method})`);
+        
+        // Headers hazırla
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        };
+        
+        console.log('📋 [deletePet] İstek başlıkları:', JSON.stringify(headers));
+        
+        // İsteği gönder
+        const response = await fetch(endpoint.url, {
+          method: endpoint.method,
+          headers: headers
+        });
+        
+        console.log('📊 [deletePet] Yanıt durumu:', response.status, response.statusText);
+        
+        // Yanıt içeriği
+        const contentType = response.headers.get('content-type');
+        console.log('📊 [deletePet] Yanıt içerik tipi:', contentType);
+        
+        let responseText = '';
+        try {
+          responseText = await response.text();
+          console.log('📄 [deletePet] Ham yanıt:', responseText.length > 500 ? 
+                     responseText.substring(0, 500) + '... (kesildi)' : 
+                     responseText);
+          
+          // HTML yanıt kontrolü
+          if (responseText.includes('cloudflare') || responseText.includes('<html')) {
+            console.error('🚫 [deletePet] Cloudflare veya HTML yanıtı tespit edildi!');
+            
+            if (responseText.includes('403 Forbidden')) {
+              console.error('🚫 [deletePet] 403 Forbidden hatası! Yetkilendirme sorunu olabilir.');
+            }
+            
+            const titleMatch = responseText.match(/<title>(.*?)<\/title>/);
+            if (titleMatch && titleMatch[1]) {
+              console.error('🚫 [deletePet] HTML Başlık:', titleMatch[1]);
+            }
+            
+            lastError = new Error(`API yanıtı HTML içeriyor: ${titleMatch?.[1] || 'Bilinmeyen HTML yanıtı'}`);
+            continue;
+          }
+            
+          // JSON yanıt kontrolü
+          if (contentType && contentType.includes('application/json')) {
+            const data = JSON.parse(responseText);
+            console.log('📊 [deletePet] JSON yanıtı:', JSON.stringify(data, null, 2));
+            
+            if (response.ok && data.success) {
+              console.log('✅ [deletePet] Başarılı yanıt alındı');
+              successData = data;
+              break;
+            } else {
+              console.error('❌ [deletePet] Başarısız yanıt:', data.message || 'Bilinmeyen hata');
+              lastError = new Error(data.message || 'API yanıtı başarısız');
+            }
+          } else {
+            console.error('❌ [deletePet] Yanıt JSON formatında değil');
+            lastError = new Error('API yanıtı JSON formatında değil');
+          }
+          
+        } catch (parseError) {
+          console.error('❌ [deletePet] Yanıt işlenirken hata:', parseError);
+          console.error('❌ [deletePet] Ham yanıt:', responseText);
+          lastError = parseError;
+        }
+        
+      } catch (endpointError: any) {
+        console.error(`❌ [deletePet] ${endpoint.url} için hata:`, endpointError);
+        lastError = endpointError;
+      }
+    }
+    
+    // Sonuçları değerlendir
+    if (successData) {
+      console.log('✅ [deletePet] Evcil hayvan başarıyla silindi:', successData);
+      console.log('===== EVCİL HAYVAN SİLME İŞLEMİ BAŞARIYLA TAMAMLANDI =====');
+      return successData;
+    } else {
+      console.error('❌ [deletePet] Tüm endpoint denemeleri başarısız oldu');
+      
+      // Geliştirici modunda mock yanıt döndür
+      if (__DEV__) {
+        console.warn('⚠️ [deletePet] DEV modunda mock yanıt döndürülüyor');
+        return {
+          success: true,
+          message: 'DEV modunda: Evcil hayvan başarıyla silindi',
+          data: {
+            id: Number(id),
+            user_id: 1,
+            name: "Silinmiş Hayvan",
+            age: 0,
+            gender: "erkek",
+            species: "Bilinmiyor",
+            photo_url: "",
+            allergies: "",
+            health_info: "",
+            general_info: "",
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          }
+        };
+      }
+      
+      throw lastError || new Error('Evcil hayvan silinirken bir hata oluştu');
+    }
+    
+  } catch (error: any) {
+    console.error('❌ [deletePet] Ana hata yakalayıcısı:', error);
+    console.error('❌ [deletePet] Hata mesajı:', error.message);
+    console.log('===== EVCİL HAYVAN SİLME İŞLEMİ BAŞARISIZ OLDU =====');
     return handleApiError(error);
   }
 };

@@ -16,7 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
-import { COLORS, SIZES } from '../constants/theme';
+import { COLORS, SIZES, FONT_STYLES } from '../constants/theme';
 import { getStoredUser, getStoredToken, checkAuthStatus, fetchUserProfile } from '../services/auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
@@ -113,7 +113,11 @@ const ProfileScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      <ScrollView 
+        style={styles.scrollView} 
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Profil Başlığı */}
         <View style={styles.header}>
           <View style={styles.profileImageContainer}>
@@ -272,18 +276,16 @@ const styles = StyleSheet.create({
     borderColor: COLORS.white,
   },
   placeholderText: {
+    ...FONT_STYLES.caption,
     color: COLORS.white,
-    fontSize: 10,
-    fontWeight: 'bold',
   },
   name: {
-    fontSize: SIZES.extraLarge,
-    fontWeight: '600',
+    ...FONT_STYLES.h1,
     color: COLORS.text,
     marginBottom: SIZES.base / 2,
   },
   email: {
-    fontSize: SIZES.medium,
+    ...FONT_STYLES.body1,
     color: COLORS.textLight,
     marginBottom: SIZES.large,
   },
@@ -325,8 +327,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   optionTitle: {
-    fontSize: SIZES.medium,
-    fontWeight: '600',
+    ...FONT_STYLES.body1,
     color: COLORS.text,
   },
   footer: {
@@ -334,7 +335,7 @@ const styles = StyleSheet.create({
     padding: SIZES.large,
   },
   footerText: {
-    fontSize: SIZES.small,
+    ...FONT_STYLES.caption,
     color: COLORS.textLight,
     fontStyle: 'italic',
   },
@@ -362,8 +363,7 @@ const styles = StyleSheet.create({
     borderBottomColor: COLORS.border,
   },
   modalTitle: {
-    fontSize: SIZES.large,
-    fontWeight: '600',
+    ...FONT_STYLES.h2,
     color: COLORS.text,
   },
   closeButton: {
@@ -376,14 +376,13 @@ const styles = StyleSheet.create({
     marginBottom: SIZES.medium,
   },
   infoLabel: {
-    fontSize: SIZES.small,
+    ...FONT_STYLES.caption,
     color: COLORS.textLight,
     marginBottom: 4,
   },
   infoValue: {
-    fontSize: SIZES.medium,
+    ...FONT_STYLES.body1,
     color: COLORS.text,
-    fontWeight: '500',
   },
   editButton: {
     backgroundColor: COLORS.primary,
@@ -393,9 +392,12 @@ const styles = StyleSheet.create({
     marginTop: SIZES.medium,
   },
   editButtonText: {
+    ...FONT_STYLES.button,
     color: COLORS.white,
-    fontSize: SIZES.medium,
-    fontWeight: '600',
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 90, // Navbar'ın yüksekliği (70) + ekstra boşluk (20)
   },
 });
 

@@ -24,21 +24,51 @@ export const COLORS = {
 };
 
 export const FONTS = {
-  regular: {
-    fontFamily: 'System',
-    fontWeight: '400',
+  regular: 'Poppins-Regular',
+  medium: 'Poppins-Medium',
+  semiBold: 'Poppins-SemiBold',
+  bold: 'Poppins-Bold',
+  light: 'Poppins-Light',
+};
+
+export const FONT_SIZES = {
+  xs: 12,
+  sm: 14,
+  md: 16,
+  lg: 18,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
+};
+
+export const FONT_STYLES = {
+  h1: {
+    fontFamily: FONTS.bold,
+    fontSize: FONT_SIZES.xxxl,
   },
-  medium: {
-    fontFamily: 'System',
-    fontWeight: '500',
+  h2: {
+    fontFamily: FONTS.bold,
+    fontSize: FONT_SIZES.xxl,
   },
-  bold: {
-    fontFamily: 'System',
-    fontWeight: '700',
+  h3: {
+    fontFamily: FONTS.semiBold,
+    fontSize: FONT_SIZES.xl,
   },
-  light: {
-    fontFamily: 'System',
-    fontWeight: '300',
+  body1: {
+    fontFamily: FONTS.regular,
+    fontSize: FONT_SIZES.md,
+  },
+  body2: {
+    fontFamily: FONTS.regular,
+    fontSize: FONT_SIZES.sm,
+  },
+  caption: {
+    fontFamily: FONTS.light,
+    fontSize: FONT_SIZES.xs,
+  },
+  button: {
+    fontFamily: FONTS.medium,
+    fontSize: FONT_SIZES.md,
   },
 };
 

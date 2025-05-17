@@ -4,7 +4,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { AppNavigationProp, RootStackParamList } from '../../navigation/types';
-import { COLORS } from '../../constants/theme';
+import { COLORS, FONT_STYLES } from '../../constants/theme';
 import { usePetContext } from '../../context/PetContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { updatePetDetails, getPetDetails } from '../../services/api';
@@ -154,14 +154,65 @@ const PetAgeScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background
+    backgroundColor: COLORS.background,
   },
   header: {
-    flexDirection: 'row',
+    backgroundColor: COLORS.primary,
+    padding: 20,
+    paddingTop: 60,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+  },
+  headerTitle: {
+    ...FONT_STYLES.h1,
+    color: COLORS.white,
+    marginBottom: 8,
+  },
+  headerSubtitle: {
+    ...FONT_STYLES.body1,
+    color: 'rgba(255,255,255,0.8)',
+  },
+  content: {
+    flex: 1,
+    padding: 20,
+  },
+  ageInputContainer: {
+    marginTop: 20,
+  },
+  label: {
+    ...FONT_STYLES.body1,
+    color: COLORS.text,
+    marginBottom: 8,
+  },
+  input: {
+    ...FONT_STYLES.body1,
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  buttonContainer: {
+    marginTop: 'auto',
+    paddingBottom: 20,
+  },
+  nextButton: {
+    backgroundColor: COLORS.primary,
+    padding: 16,
+    borderRadius: 12,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 16
+  },
+  nextButtonText: {
+    ...FONT_STYLES.button,
+    color: COLORS.white,
+  },
+  nextButtonDisabled: {
+    backgroundColor: COLORS.border,
+  },
+  errorText: {
+    ...FONT_STYLES.caption,
+    color: COLORS.error,
+    marginTop: 4,
   },
   backButton: {
     padding: 8
@@ -220,17 +271,6 @@ const styles = StyleSheet.create({
   ageText: {
     fontSize: 14,
     color: COLORS.primary
-  },
-  nextButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 8,
-    padding: 16,
-    alignItems: 'center'
-  },
-  nextButtonText: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: '600'
   },
   disabledButton: {
     opacity: 0.7
