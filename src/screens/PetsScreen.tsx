@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, ActivityIn
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackNavigationProp } from '../navigation/types';
-import { COLORS, SHADOWS } from '../constants/theme';
+import { COLORS, SHADOWS, FONT_STYLES } from '../constants/theme';
 import { getPets } from '../services/api';
 
 interface Pet {
@@ -21,44 +21,25 @@ const CARD_WIDTH = width * 0.85;
 const PetsScreen = () => {
   const navigation = useNavigation<RootStackNavigationProp>();
   const [pets, setPets] = useState<Pet[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchPets = async () => {
     try {
+      setIsLoading(true);
       setError(null);
-      setLoading(true);
-
-      // İnternet bağlantısını kontrol et
       const response = await getPets();
-      
-      if (!response) {
-        setError('Sunucuya bağlanılamadı. Lütfen internet bağlantınızı kontrol edin.');
-        return;
-      }
-
-      if (response.success && Array.isArray(response.data)) {
+      if (response.success) {
         setPets(response.data);
       } else {
-        setError('Veriler beklenmeyen formatta geldi.');
-        console.error('Unexpected data format:', response);
+        throw new Error('Evcil hayvanlar yüklenirken bir hata oluştu');
       }
     } catch (error) {
-      if (error instanceof Error) {
-        // Network hatası kontrolü
-        if (error.message.includes('Network Error') || error.message.includes('bağlantı')) {
-          setError('İnternet bağlantınızı kontrol edin ve tekrar deneyin.');
-        } else {
-          setError(`Evcil hayvanlar yüklenirken hata oluştu: ${error.message}`);
-        }
-      } else {
-        setError('Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.');
-      }
       console.error('Evcil hayvanlar yüklenirken hata:', error);
+      setError('Evcil hayvanlar yüklenirken bir hata oluştu. Lütfen tekrar deneyin.');
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      setIsLoading(false);
     }
   };
 
@@ -66,39 +47,41 @@ const PetsScreen = () => {
     fetchPets();
   }, []);
 
-  const onRefresh = React.useCallback(() => {
+  const onRefresh = async () => {
     setRefreshing(true);
-    fetchPets();
-  }, []);
+    await fetchPets();
+    setRefreshing(false);
+  };
 
-  const getDefaultImage = (species: string) => {
-    return species.toLowerCase().includes('kedi') 
+  const getImageSource = (pet: Pet) => {
+    if (pet.photo_url) {
+      return { uri: pet.photo_url };
+    }
+    return pet.species.toLowerCase().includes('kedi') 
       ? require('../../assets/cat_1998592.png')
       : require('../../assets/dog_1998627.png');
   };
 
-  const getImageSource = (pet: Pet) => {
-    if (pet.photo_url && pet.photo_url.startsWith('http')) {
-      return { uri: pet.photo_url };
-    }
-    return getDefaultImage(pet.species);
+  const getDefaultImage = (species: string) => {
+    return species.toLowerCase().includes('kedi')
+      ? require('../../assets/cat_1998592.png')
+      : require('../../assets/dog_1998627.png');
   };
 
   const getGenderIcon = (gender: string) => {
-    switch(gender.toLowerCase()) {
+    switch (gender.toLowerCase()) {
       case 'erkek':
-        return 'male-outline';
+        return 'male';
       case 'kız':
-      case 'kiz':
-        return 'female-outline';
+        return 'female';
       default:
-        return 'help-circle-outline';
+        return 'help-circle';
     }
   };
 
-  if (loading) {
+  if (isLoading && !refreshing) {
     return (
-      <View style={[styles.container, styles.centerContent]}>
+      <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={COLORS.primary} />
       </View>
     );
@@ -154,7 +137,7 @@ const PetsScreen = () => {
               <TouchableOpacity 
                 key={pet.id}
                 style={styles.petCard}
-                onPress={() => navigation.navigate('PetDetails', { petId: String(pet.id) })}
+                onPress={() => navigation.navigate('PetDetails', { petId: pet.id.toString() })}
               >
                 <View style={styles.petImageContainer}>
                   <Image 
@@ -215,20 +198,20 @@ const styles = StyleSheet.create({
     ...SHADOWS.medium,
   },
   headerTitle: {
-    fontSize: 32,
-    fontWeight: 'bold',
+    ...FONT_STYLES.h1,
     color: '#FFFFFF',
     marginBottom: 8,
   },
   headerSubtitle: {
-    fontSize: 16,
+    ...FONT_STYLES.body1,
     color: 'rgba(255,255,255,0.8)',
   },
   content: {
     flex: 1,
   },
   scrollContent: {
-    padding: 16,
+    flexGrow: 1,
+    paddingBottom: 90, // Navbar'ın yüksekliği (70) + ekstra boşluk (20)
   },
   messageContainer: {
     flex: 1,
@@ -238,7 +221,7 @@ const styles = StyleSheet.create({
     minHeight: 400,
   },
   petsContainer: {
-    paddingBottom: 100, // FAB için boşluk
+    paddingBottom: 120, // FAB ve navbar için daha fazla boşluk
   },
   petCard: {
     width: CARD_WIDTH,
@@ -277,8 +260,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   petName: {
-    fontSize: 20,
-    fontWeight: '700',
+    ...FONT_STYLES.h2,
     color: COLORS.text,
     marginBottom: 8,
   },
@@ -296,14 +278,13 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   detailText: {
-    fontSize: 14,
+    ...FONT_STYLES.body2,
     color: COLORS.primaryDark,
     marginLeft: 4,
-    fontWeight: '500',
   },
   addButton: {
     position: 'absolute',
-    bottom: 30,
+    bottom: 100,
     right: 30,
     backgroundColor: COLORS.primary,
     width: 56,
@@ -312,23 +293,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     ...SHADOWS.large,
+    zIndex: 999,
+    elevation: 8,
   },
   errorText: {
+    ...FONT_STYLES.body1,
     color: COLORS.danger,
     textAlign: 'center',
     marginTop: 16,
     marginBottom: 16,
-    fontSize: 16,
   },
   emptyText: {
-    fontSize: 20,
-    fontWeight: '600',
+    ...FONT_STYLES.h3,
     color: COLORS.primaryDark,
     marginTop: 24,
     marginBottom: 8,
   },
   emptySubText: {
-    fontSize: 16,
+    ...FONT_STYLES.body1,
     color: COLORS.textLight,
     marginBottom: 32,
   },
@@ -340,9 +322,8 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   retryButtonText: {
+    ...FONT_STYLES.button,
     color: COLORS.white,
-    fontSize: 16,
-    fontWeight: '600',
   },
   addFirstPetButton: {
     flexDirection: 'row',
@@ -354,10 +335,14 @@ const styles = StyleSheet.create({
     ...SHADOWS.medium,
   },
   addFirstPetButtonText: {
+    ...FONT_STYLES.button,
     color: COLORS.white,
-    fontSize: 16,
-    fontWeight: '600',
     marginLeft: 8,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
 

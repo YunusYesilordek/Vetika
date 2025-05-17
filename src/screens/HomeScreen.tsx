@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../constants/theme';
+import { COLORS, FONT_STYLES } from '../constants/theme';
 import { useNavigation } from '@react-navigation/native';
 import { AppNavigationProp } from '../navigation/types';
 
@@ -60,7 +60,9 @@ const HomeScreen = () => {
             <View style={styles.buttonContainer}>
               <TouchableOpacity 
                 style={styles.appointmentButton}
-                onPress={() => navigation.navigate('Appointments')}
+                onPress={() => {
+                  navigation.navigate('Appointments');
+                }}
               >
                 <Text style={styles.appointmentText}>Veteriner Randevusu</Text>
               </TouchableOpacity>
@@ -133,6 +135,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
+    paddingBottom: 90,
   },
   header: {
     padding: 20,
@@ -155,13 +158,12 @@ const styles = StyleSheet.create({
     tintColor: '#FFFFFF'
   },
   logoText: {
-    fontSize: 32,
-    fontWeight: 'bold',
+    ...FONT_STYLES.h1,
     color: '#FFFFFF',
     marginLeft: -4
   },
   headerSubtitle: {
-    fontSize: 18,
+    ...FONT_STYLES.body1,
     color: '#FFFFFF',
     marginBottom: 24,
     textAlign: 'center',
@@ -176,9 +178,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   appointmentText: {
+    ...FONT_STYLES.button,
     color: COLORS.primary,
-    fontSize: 16,
-    fontWeight: '600',
   },
   mainCard: {
     backgroundColor: '#F5F7F9',
@@ -186,6 +187,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingTop: 20,
     flex: 1,
+    paddingBottom: 100,
+    minHeight: '100%',
   },
   servicesContainer: {
     padding: 20,
@@ -197,13 +200,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    ...FONT_STYLES.h3,
     color: '#333333',
   },
   seeAllText: {
+    ...FONT_STYLES.body2,
     color: '#333333',
-    fontSize: 14,
   },
   servicesGrid: {
     flexDirection: 'row',
@@ -235,13 +237,12 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   serviceTitle: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...FONT_STYLES.body1,
     color: '#333333',
     marginBottom: 4,
   },
   serviceSubtitle: {
-    fontSize: 12,
+    ...FONT_STYLES.caption,
     color: '#333333',
   },
   pharmacyContainer: {
@@ -276,9 +277,8 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   discountText: {
+    ...FONT_STYLES.caption,
     color: '#333333',
-    fontSize: 12,
-    fontWeight: '600',
   },
   productEmoji: {
     fontSize: 40,
@@ -286,10 +286,9 @@ const styles = StyleSheet.create({
     marginVertical: 20,
   },
   productName: {
-    fontSize: 14,
+    ...FONT_STYLES.body2,
     color: '#333333',
     textAlign: 'center',
-    fontWeight: '500',
   }
 });
 

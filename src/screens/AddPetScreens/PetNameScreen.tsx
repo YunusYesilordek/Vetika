@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, SafeAreaView, Plat
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppNavigationProp, RootStackParamList } from '../../navigation/types';
-import { COLORS } from '../../constants/theme';
+import { COLORS, FONT_STYLES } from '../../constants/theme';
 import { usePetContext } from '../../context/PetContext';
 import { updatePetDetails, getPetDetails } from '../../services/api';
 
@@ -129,28 +129,65 @@ const PetNameScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background
+    backgroundColor: COLORS.background,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 16
+    backgroundColor: COLORS.primary,
+    padding: 20,
+    paddingTop: 60,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
   },
-  backButton: {
-    padding: 8
+  headerTitle: {
+    ...FONT_STYLES.h1,
+    color: COLORS.white,
+    marginBottom: 8,
   },
-  stepText: {
-    fontSize: 16,
-    color: COLORS.textLight
+  headerSubtitle: {
+    ...FONT_STYLES.body1,
+    color: 'rgba(255,255,255,0.8)',
   },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
+  content: {
+    flex: 1,
+    padding: 20,
+  },
+  inputContainer: {
+    marginBottom: 20,
+  },
+  label: {
+    ...FONT_STYLES.body1,
     color: COLORS.text,
-    marginTop: 32,
-    marginHorizontal: 16
+    marginBottom: 8,
+  },
+  input: {
+    ...FONT_STYLES.body1,
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  buttonContainer: {
+    marginTop: 'auto',
+    paddingBottom: 20,
+  },
+  nextButton: {
+    backgroundColor: COLORS.primary,
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  nextButtonDisabled: {
+    backgroundColor: COLORS.border
+  },
+  nextButtonText: {
+    ...FONT_STYLES.button,
+    color: COLORS.white,
+  },
+  errorText: {
+    ...FONT_STYLES.caption,
+    color: COLORS.error,
+    marginTop: 4,
   },
   card: {
     backgroundColor: COLORS.card,
@@ -169,29 +206,19 @@ const styles = StyleSheet.create({
       }
     })
   },
-  inputContainer: {
-    marginBottom: 24
+  backButton: {
+    padding: 8
   },
-  input: {
-    fontSize: 18,
-    color: COLORS.text,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    paddingVertical: 8
-  },
-  nextButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 8,
-    padding: 16,
-    alignItems: 'center'
-  },
-  nextButtonDisabled: {
-    backgroundColor: COLORS.border
-  },
-  nextButtonText: {
-    color: COLORS.white,
+  stepText: {
     fontSize: 16,
-    fontWeight: '600'
+    color: COLORS.textLight
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    marginTop: 32,
+    marginHorizontal: 16
   }
 });
 

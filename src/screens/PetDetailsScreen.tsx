@@ -6,21 +6,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { RootStackParamList, RootStackNavigationProp } from '../navigation/types';
 import { getPetDetails, addPetNote, updatePetDetails, deletePet } from '../services/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-interface PetDetails {
-  id: number;
-  user_id: number;
-  name: string;
-  age: number;
-  gender: string;
-  species: string;
-  photo_url: string;
-  allergies: string;
-  health_info: string;
-  general_info: string;
-  created_at: string;
-  updated_at: string;
-}
+import { PetDetails } from '../services/api';
 
 interface LocalPetDetails {
   birthDate?: string;

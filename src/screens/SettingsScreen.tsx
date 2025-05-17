@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { COLORS } from '../constants/theme';
+import { COLORS, FONT_STYLES } from '../constants/theme';
 
 const SettingsScreen = () => {
   return (
@@ -17,8 +17,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   title: {
-    fontSize: 24,
-    fontWeight: 'bold',
+    ...FONT_STYLES.h1,
     color: COLORS.text,
     marginBottom: 16,
   },
