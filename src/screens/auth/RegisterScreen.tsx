@@ -204,6 +204,9 @@ const RegisterScreen = () => {
       console.log('🔐 [RegisterScreen] Kayıt işlemi başlıyor...');
       console.log('🔐 [RegisterScreen] Profil fotoğrafı URL:', profilePhoto || 'Yok');
       
+      // Varsayılan profil fotoğrafı URL'si
+      const defaultProfilePhoto = "https://res.cloudinary.com/dj2nuhlpz/image/upload/v1747560969/defaultpp_f8wek0.png";
+      
       // API'ye gönderilecek verileri kontrol et
       const userData = {
         name, 
@@ -211,7 +214,7 @@ const RegisterScreen = () => {
         email,
         password,
         role: 'user',
-        profilePhoto: profilePhoto || '' // Fotoğraf seçilmediyse boş string gönder
+        profilePhoto: profilePhoto || defaultProfilePhoto // Fotoğraf seçilmediyse varsayılan fotoğrafı gönder
       };
       
       console.log('🔐 [RegisterScreen] Kayıt öncesi gönderilecek veriler:', {

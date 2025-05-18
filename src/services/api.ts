@@ -121,13 +121,98 @@ const checkNetworkConnection = async () => {
   }
 };
 
+// Cloudinary'ye doğrudan yükleme yapan fonksiyon
+export const uploadToCloudinary = async (
+  imageUri: string,
+  folder: string = 'profile_photos'
+): Promise<string> => {
+  try {
+    console.log('📸 Cloudinary yükleme işlemi başlıyor:', imageUri);
+    console.log('📁 Hedef klasör:', folder);
+    
+    // Cloudinary bilgileri - gerçekte bunlar .env içerisinde olmalı
+    const cloudName = 'dj2nuhlpz';
+    const uploadPreset = 'vethub-preset';
+    const apiUrl = `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
+    
+    console.log('🔗 Cloudinary URL:', apiUrl);
+    
+    // URI'den veri tipini öğren
+    const uriParts = imageUri.split('.');
+    const fileType = uriParts[uriParts.length - 1];
+    
+    // FormData oluştur
+    const formData = new FormData();
+    formData.append('file', {
+      uri: imageUri,
+      type: `image/${fileType}`,
+      name: `upload_${Date.now()}.${fileType}`
+    } as any);
+    
+    formData.append('upload_preset', uploadPreset);
+    formData.append('folder', folder);
+    
+    console.log('🔄 Cloudinary isteği gönderiliyor...');
+    
+    const startTime = Date.now();
+    const response = await fetch(apiUrl, {
+      method: 'POST',
+      body: formData
+    });
+    
+    const duration = Date.now() - startTime;
+    console.log(`⏱️ Cloudinary yanıt süresi: ${duration}ms`);
+    
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('❌ Cloudinary hata yanıtı:', errorText);
+      throw new Error(`Cloudinary yükleme hatası: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    console.log('✅ Cloudinary yanıtı alındı:', {
+      public_id: data.public_id,
+      format: data.format,
+      width: data.width,
+      height: data.height,
+      bytes: data.bytes,
+      url: data.url,
+      secure_url: data.secure_url
+    });
+    
+    // Güvenli URL'i döndür
+    return data.secure_url;
+  } catch (error) {
+    console.error('❌ Cloudinary yükleme hatası:', error);
+    throw error;
+  }
+};
+
 // Fotoğraf yükleme fonksiyonu (hayvan veya profil fotoğrafı için kullanılabilir)
 export const uploadImage = async (
   imageUri: string, 
   type: 'pet' | 'profile' = 'pet'
 ): Promise<string> => {
   try {
-    console.log(`${type === 'profile' ? 'Profil' : 'Hayvan'} fotoğrafı yükleniyor:`, imageUri);
+    console.log(`📸 ${type === 'profile' ? 'Profil' : 'Hayvan'} fotoğrafı yükleniyor:`, imageUri);
+    
+    // Önce Cloudinary'ye yüklemeyi dene
+    try {
+      console.log('🔄 Cloudinary yükleme deneniyor...');
+      const folder = type === 'profile' ? 'profile_photos' : 'pet_photos';
+      const cloudinaryUrl = await uploadToCloudinary(imageUri, folder);
+      
+      if (cloudinaryUrl) {
+        console.log('✅ Cloudinary yüklemesi başarılı:', cloudinaryUrl);
+        return cloudinaryUrl;
+      }
+    } catch (cloudinaryError) {
+      console.error('❌ Cloudinary yüklemesi başarısız:', cloudinaryError);
+      console.log('⚠️ Backend API ile devam ediliyor...');
+    }
+    
+    // Cloudinary başarısız olursa backend API'yi dene
+    console.log('🔄 Backend API ile yükleme deneniyor...');
     
     // Dosya adını ve tipini ayarla
     const uriParts = imageUri.split('.');
@@ -150,50 +235,76 @@ export const uploadImage = async (
     const token = await getToken();
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
+      console.log('🔑 Yetkilendirme: Token eklendi');
+    } else {
+      console.warn('⚠️ Token bulunamadı!');
     }
     
-    console.log('Fotoğraf yükleme isteği başlıyor...');
-    console.log('Hedef URL:', `${API_URL}/api/upload-photo`);
+    // API URL'leri deneyelim
+    const apiUrls = [
+      `${API_URL}/api/upload-photo`,
+      `${API_URL}/upload-photo`,
+      'https://vet-hub-backend.onrender.com/api/upload-photo'
+    ];
     
-    // API'ye gönder
-    const response = await fetch(`${API_URL}/api/upload-photo`, {
-      method: 'POST',
-      headers: headers,
-      body: formData
-    });
+    let lastError = null;
+    
+    for (const url of apiUrls) {
+      try {
+        console.log('🔄 Backend yükleme deneniyor:', url);
+        
+        // API'ye gönder
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: headers,
+          body: formData
+        });
 
-    // Response kontrolü
-    console.log('Fotoğraf yükleme yanıt durumu:', response.status);
+        // Response kontrolü
+        console.log(`📊 ${url} yanıt durumu:`, response.status);
 
-    // HTML yanıt mı?
-    const contentType = response.headers.get('content-type');
-    if (contentType && !contentType.includes('application/json')) {
-      const text = await response.text();
-      console.log('HTML yanıt:', text.substring(0, 200));
-      throw new Error('Sunucu beklenmeyen bir yanıt döndürdü');
+        // HTML yanıt mı?
+        const contentType = response.headers.get('content-type');
+        if (contentType && !contentType.includes('application/json')) {
+          const text = await response.text();
+          console.log('⚠️ JSON olmayan yanıt:', text.substring(0, 200));
+          continue;
+        }
+
+        const data = await response.json();
+        console.log('📄 Yanıt içeriği:', data);
+
+        if (response.ok && data.success) {
+          console.log('✅ Backend API yüklemesi başarılı:', data.url);
+          return data.url;
+        } else {
+          console.error('❌ API başarısız:', data.message);
+          lastError = new Error(data.message || 'Fotoğraf yüklenemedi');
+        }
+      } catch (err) {
+        console.error(`❌ ${url} hatası:`, err);
+        lastError = err;
+      }
     }
-
-    const data = await response.json();
-    console.log('Fotoğraf yükleme yanıtı:', data);
-
-    if (!response.ok || !data.success) {
-      throw new Error(data.message || 'Fotoğraf yüklenemedi');
-    }
-
-    return data.url;
+    
+    throw lastError || new Error('Tüm API endpoint denemeleri başarısız');
   } catch (error) {
-    console.error('Fotoğraf yükleme hatası:', error);
+    console.error('❌ Fotoğraf yükleme ana hatası:', error);
     
     // Geliştirme modundaysa varsayılan görsel döndür
     if (__DEV__) {
-      console.warn('DEV modunda varsayılan fotoğraf döndürülüyor');
+      console.warn('⚠️ DEV modunda varsayılan fotoğraf döndürülüyor');
       
-      // Profil mi yoksa hayvan fotoğrafı mı?
+      // GitHub'da barındırılan gerçek resim URL'leri döndürelim
+      // Bunlar backend tarafından kabul edilebilir URL'ler
       if (type === 'profile') {
-        return 'https://ui-avatars.com/api/?name=User&background=random';
+        const avatarUrl = 'https://res.cloudinary.com/dj2nuhlpz/image/upload/v1747560969/defaultpp_f8wek0.png';
+        console.log('👤 Dev modu profil resmi:', avatarUrl);
+        return avatarUrl;
       } else {
-        // Kedi mi köpek mi olduğunu bilemeyiz, varsayılan kedi döndürelim
-        return DEFAULT_PET_IMAGES.kedi;
+        const petUrl = DEFAULT_PET_IMAGES.kedi;
+        console.log('🐱 Dev modu hayvan resmi:', petUrl); 
+        return petUrl;
       }
     }
     
