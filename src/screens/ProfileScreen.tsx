@@ -57,26 +57,107 @@ const ProfileScreen = () => {
   const [loading, setLoading] = useState(false);
   const [imageLoadError, setImageLoadError] = useState(false);
   const [isPersonalInfoModalVisible, setIsPersonalInfoModalVisible] = useState(false);
+  const navigation = useNavigation<ProfileScreenNavigationProp>();
 
   // Profil fotoğrafı için varsayılan avatar
-  const defaultAvatar = 'https://raw.githubusercontent.com/yunusemreyakisan/vetika-app/main/assets/avatar.png';
+  const defaultAvatar = 'https://res.cloudinary.com/dj2nuhlpz/image/upload/v1747560969/defaultpp_f8wek0.png';
 
   // Profil verisini backend'den çek
   const getProfileFromBackend = async () => {
     try {
+      console.log('🔄 [ProfileScreen] Profil verisi yükleniyor... Zaman:', new Date().toISOString());
       setLoading(true);
+      setImageLoadError(false); // Fotoğraf hata durumunu sıfırla
+      
+      // 1. Token ve kullanıcı durumunu kontrol et
+      const token = await AsyncStorage.getItem('token');
+      const userStr = await AsyncStorage.getItem('user');
+      console.log('🔑 [ProfileScreen] Token durumu:', token ? 'Mevcut' : 'Yok');
+      console.log('👤 [ProfileScreen] Saklanan kullanıcı:', userStr ? 'Mevcut' : 'Yok');
+      
+      if (userStr) {
+        const savedUser = JSON.parse(userStr);
+        console.log('🖼️ [ProfileScreen] AsyncStorage\'da kayıtlı profil fotoğrafı:', savedUser.profilePhoto || 'Bulunamadı');
+      }
+      
+      // 2. API'den veri çek
+      console.log('🌐 [ProfileScreen] fetchUserProfile() çağrılıyor...');
       const data = await fetchUserProfile();
+      console.log('📊 [ProfileScreen] Backend yanıtı - RAW DATA:', JSON.stringify(data));
+      
+      // 3. Tüm mevcut alanları listele
+      console.log('🔎 [ProfileScreen] Verideki tüm alanlar:');
+      Object.keys(data).forEach(key => {
+        console.log(`   - ${key}: ${typeof data[key] === 'object' ? JSON.stringify(data[key]) : data[key]}`);
+      });
+      
+      // 4. Profil fotoğrafı alan adını kontrol et
+      const hasProfilePhoto = 'profilePhoto' in data;
+      const hasProfilephoto = 'profilephoto' in data;
+      console.log('🖼️ [ProfileScreen] profilePhoto alanı mevcut mu?', hasProfilePhoto ? 'EVET' : 'HAYIR');
+      console.log('🖼️ [ProfileScreen] profilephoto alanı mevcut mu?', hasProfilephoto ? 'EVET' : 'HAYIR');
+      
+      if (hasProfilePhoto) {
+        console.log('🖼️ [ProfileScreen] profilePhoto değeri:', data.profilePhoto || 'Boş/null');
+      }
+      
+      if (hasProfilephoto) {
+        console.log('🖼️ [ProfileScreen] profilephoto değeri:', data.profilephoto || 'Boş/null');
+      }
+      
+      // 5. Profil fotoğrafı kontrolü ve düzeltme
+      let profilePhotoValue = null;
+      
+      if (hasProfilePhoto && data.profilePhoto) {
+        profilePhotoValue = data.profilePhoto;
+        console.log('✅ [ProfileScreen] profilePhoto alanı kullanılıyor');
+      } else if (hasProfilephoto && data.profilephoto) {
+        profilePhotoValue = data.profilephoto;
+        console.log('✅ [ProfileScreen] profilephoto alanı kullanılıyor');
+      } else {
+        console.warn('⚠️ [ProfileScreen] Profil fotoğrafı bulunamadı, varsayılan kullanılacak');
+        profilePhotoValue = defaultAvatar;
+      }
+      
+      // 6. Profil fotoğrafı değerini objeye ekle
+      data.profilePhoto = profilePhotoValue;
+      console.log('🖼️ [ProfileScreen] Son profil fotoğrafı değeri:', data.profilePhoto);
+      
+      // 7. State'i güncelle
+      console.log('🔄 [ProfileScreen] State güncelleniyor...');
       setProfileData(data);
+      console.log('✅ [ProfileScreen] Profil verisi yüklendi ve state güncellendi');
     } catch (error) {
+      console.error('❌ [ProfileScreen] Profil verisi alınamadı:', error);
+      console.error('❌ [ProfileScreen] Hata detayları:', error instanceof Error ? error.message : String(error));
+      
+      if (error instanceof Error && error.stack) {
+        console.error('🔍 [ProfileScreen] Hata stack:', error.stack);
+      }
+      
       Alert.alert('Hata', 'Profil verisi alınamadı!');
     } finally {
       setLoading(false);
+      console.log('🏁 [ProfileScreen] Profil verisi yükleme işlemi tamamlandı');
     }
   };
 
   useEffect(() => {
+    console.log('🔄 [ProfileScreen] useEffect çalıştı');
     getProfileFromBackend();
-  }, []);
+    
+    // Ekran her odaklandığında profil verisini yenile
+    const unsubscribe = navigation.addListener('focus', () => {
+      console.log('🔍 [ProfileScreen] Ekran odaklandı, profil verisi yenileniyor...');
+      getProfileFromBackend();
+    });
+    
+    // Komponent kaldırıldığında dinleyiciyi temizle
+    return () => {
+      console.log('🧹 [ProfileScreen] Komponent temizleniyor');
+      unsubscribe();
+    };
+  }, [navigation]);
 
   const handleRefresh = () => {
     getProfileFromBackend();
@@ -91,13 +172,36 @@ const ProfileScreen = () => {
   };
 
   // Backend'den gelen verilerde case-sensitive farklılıklarını ele al
-  const profilePhoto = profileData?.profilephoto || profileData?.profilePhoto;
+  const profilePhoto = profileData?.profilePhoto;
   const lastName = profileData?.lastname || profileData?.lastName;
   const fullName = profileData ? `${profileData.name} ${lastName || ''}` : 'İsimsiz Kullanıcı';
 
-  const finalProfilePhoto = !profilePhoto || imageLoadError ? defaultAvatar : profilePhoto;
+  // Profil fotoğrafı kontrolü ve loglama
+  if (profileData) {
+    console.log("🔍 [ProfileScreen] API'den alınan profil verisi:", JSON.stringify(profileData));
+    console.log("🖼️ [ProfileScreen] Profil fotoğrafı değeri:", profilePhoto || "Bulunamadı");
+  }
 
-  const navigation = useNavigation<ProfileScreenNavigationProp>();
+  // Profil fotoğrafı URL'sinin detaylı kontrolü
+  const finalProfilePhoto = (() => {
+    if (!profilePhoto || typeof profilePhoto !== 'string' || profilePhoto.trim() === '') {
+      console.warn('⚠️ [ProfileScreen] Profil fotoğrafı boş veya geçersiz, varsayılan kullanılıyor');
+      return defaultAvatar;
+    }
+    
+    if (imageLoadError) {
+      console.warn('⚠️ [ProfileScreen] Profil fotoğrafı yüklenmedi, varsayılan kullanılıyor');
+      return defaultAvatar;
+    }
+    
+    if (!profilePhoto.startsWith('http')) {
+      console.warn('⚠️ [ProfileScreen] Profil fotoğrafı geçerli bir URL değil, varsayılan kullanılıyor');
+      return defaultAvatar;
+    }
+    
+    console.log('✅ [ProfileScreen] Profil fotoğrafı URL\'si geçerli:', profilePhoto);
+    return profilePhoto;
+  })();
 
   const handlePersonalInfo = () => {
     setIsPersonalInfoModalVisible(true);
@@ -122,9 +226,34 @@ const ProfileScreen = () => {
         <View style={styles.header}>
           <View style={styles.profileImageContainer}>
             <Image
-              source={{ uri: finalProfilePhoto }}
+              source={{ 
+                uri: finalProfilePhoto,
+                // Önbelleği tamamen devre dışı bırak
+                cache: 'reload'
+              }}
               style={styles.profileImage as ImageStyle}
-              onError={() => setImageLoadError(true)}
+              onError={(error) => {
+                console.error('❌ [ProfileScreen] Profil resmi yükleme hatası:');
+                console.error('❌ [ProfileScreen] Hata URL:', finalProfilePhoto);
+                console.error('❌ [ProfileScreen] Hata detayı:', error.nativeEvent);
+                setImageLoadError(true);
+                
+                // URL'yi test et - deneysel olarak görüntüyü kontrol et
+                console.warn('🧪 [ProfileScreen] URL testi başlatılıyor:', finalProfilePhoto);
+                fetch(finalProfilePhoto)
+                  .then(response => {
+                    console.log(`🧪 [ProfileScreen] URL testi yanıtı: ${response.status} ${response.statusText}`);
+                    return response.blob();
+                  })
+                  .then(blob => {
+                    console.log('🧪 [ProfileScreen] URL testi başarılı, görüntü boyutu:', blob.size);
+                  })
+                  .catch(err => {
+                    console.error('🧪 [ProfileScreen] URL testi başarısız:', err);
+                  });
+              }}
+              // Her render'da resmi yeniden yükle
+              key={`profile_image_${Date.now()}_${Math.random()}`}
             />
             {finalProfilePhoto === defaultAvatar && (
               <View style={styles.placeholderBadge}>
@@ -140,7 +269,9 @@ const ProfileScreen = () => {
           <ProfileOption
             icon="calendar"
             title="Randevularım"
-            onPress={() => {}}
+            onPress={() => {
+              navigation.navigate('MyAppointments');
+            }}
           />
           <ProfileOption
             icon="notifications"

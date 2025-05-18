@@ -1,6 +1,6 @@
 export const COLORS = {
-  primary: '#00CED1',     // Ana tema rengi (turkuaz)
-  secondary: '#40E0D0',   // İkincil renk (açık turkuaz)
+  primary: '#16ACBD',     // Ana tema rengi (turkuaz)
+  secondary: '#1BC6D9',   // İkincil renk (açık turkuaz)
   background: '#FFFFFF',  // Arka plan rengi (beyaz)
   card: '#F8FEFF',        // Kart arka plan rengi (beyaz)
   text: '#2C3E50',       // Ana metin rengi (koyu gri)
@@ -20,7 +20,7 @@ export const COLORS = {
   cameraButton: '#F8F9FA',
   danger: '#FF6B6B',      // Silme butonu için kırmızı renk
   primaryLight: '#E0FFFF', // Çok açık turkuaz
-  primaryDark: '#008B8B', // Koyu turkuaz
+  primaryDark: '#0E8A98', // Koyu turkuaz
 };
 
 export const FONTS = {
@@ -84,7 +84,7 @@ export const SIZES = {
 
 export const SHADOWS = {
   small: {
-    shadowColor: '#00CED1',
+    shadowColor: '#16ACBD',
     shadowOffset: {
       width: 0,
       height: 2,
@@ -94,7 +94,7 @@ export const SHADOWS = {
     elevation: 2,
   },
   medium: {
-    shadowColor: '#00CED1',
+    shadowColor: '#16ACBD',
     shadowOffset: {
       width: 0,
       height: 4,
@@ -104,7 +104,7 @@ export const SHADOWS = {
     elevation: 5,
   },
   large: {
-    shadowColor: '#00CED1',
+    shadowColor: '#16ACBD',
     shadowOffset: {
       width: 0,
       height: 7,

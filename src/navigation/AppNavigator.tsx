@@ -12,6 +12,7 @@ import ProfileScreen from '../screens/ProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import AppointmentScreen from '../screens/AppointmentScreen';
 import PetDetailsScreen from '../screens/PetDetailsScreen';
+import MyAppointments from '../screens/MyAppointments';
 
 // Mağaza Ekranları
 import ProductsScreen from '../screens/ProductsScreen';
@@ -132,6 +133,28 @@ const AppNavigator = () => (
     <Stack.Screen name="PetAge" component={PetAgeScreen} />
     <Stack.Screen name="PetPhoto" component={PetPhotoScreen} />
     <Stack.Screen name="Appointments" component={AppointmentScreen} />
+    <Stack.Screen 
+      name="MyAppointments" 
+      component={MyAppointments}
+      options={{
+        headerShown: true,
+        headerTitle: "Randevularım",
+        headerTitleAlign: 'center',
+        headerTintColor: COLORS.primary,
+        headerStyle: {
+          backgroundColor: '#fff',
+          ...Platform.select({
+            android: {
+              elevation: 0
+            },
+            ios: {
+              shadowOpacity: 0
+            }
+          })
+        },
+        headerShadowVisible: false
+      }}
+    />
   </Stack.Navigator>
 );
 

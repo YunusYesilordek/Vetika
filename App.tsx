@@ -10,7 +10,7 @@ import { PetProvider } from './src/context/PetContext';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from './src/constants/theme';
 import { checkAuthStatus } from './src/services/auth';
-import { Platform, View } from 'react-native';
+import { Platform, View, Text } from 'react-native';
 import { RootStackParamList, MainTabParamList } from './src/navigation/types';
 import * as Font from 'expo-font';
 
@@ -32,12 +32,52 @@ import AccountPrivacyScreen from './src/screens/AccountPrivacyScreen';
 import AppointmentScreen from './src/screens/AppointmentScreen';
 import VetDetailScreen from './src/screens/VetDetailScreen';
 import VetAppointmentScreen from './src/screens/VetAppointmentScreen';
+import MyAppointments from './src/screens/MyAppointments';
 
 // Enable screens
 enableScreens();
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
+
+// Özel Tab İkon bileşeni
+const TabIcon = ({ name, focused, color }: { name: keyof typeof Ionicons.glyphMap, focused: boolean, color: string }) => {
+  return (
+    <View style={{ 
+      alignItems: 'center',
+      justifyContent: 'center',
+      position: 'relative',
+    }}>
+      {!focused && (
+        <View style={{
+          position: 'absolute',
+          top: 0,
+          right: -2,
+          width: 5,
+          height: 5,
+          borderRadius: 2.5,
+          backgroundColor: COLORS.primary,
+        }} />
+      )}
+
+      <Ionicons 
+        name={name} 
+        size={focused ? 26 : 24} 
+        color={focused ? COLORS.primary : '#000000'} 
+      />
+      
+      {focused && (
+        <View style={{
+          width: 4,
+          height: 4,
+          borderRadius: 2,
+          backgroundColor: COLORS.primary,
+          marginTop: 3,
+        }} />
+      )}
+    </View>
+  );
+};
 
 const MainTabs = () => {
   return (
@@ -48,65 +88,40 @@ const MainTabs = () => {
           let iconName: keyof typeof Ionicons.glyphMap = 'home-outline';
 
           if (route.name === 'HomeTab') {
-            iconName = 'home';
+            iconName = focused ? 'home' : 'home-outline';
           } else if (route.name === 'Pets') {
-            iconName = 'paw';
+            iconName = focused ? 'paw' : 'paw-outline';
           } else if (route.name === 'Profile') {
-            iconName = 'person';
+            iconName = focused ? 'person' : 'person-outline';
           }
 
-          // Tüm sekmeler için animasyon efekti
-          if (focused) {
-            return (
-              <View style={{ 
-                backgroundColor: COLORS.secondary, 
-                width: 42, 
-                height: 42, 
-                borderRadius: 21, 
-                justifyContent: 'center', 
-                alignItems: 'center',
-                shadowColor: "#000",
-                shadowOffset: {
-                  width: 0,
-                  height: 2,
-                },
-                shadowOpacity: 0.25,
-                shadowRadius: 3.84,
-                elevation: 5,
-              }}>
-                <Ionicons name={iconName} size={22} color="#FFFFFF" />
-              </View>
-            );
-          }
-
-          return <Ionicons name={iconName} size={24} color="#FFFFFF" />;
+          return <TabIcon name={iconName} focused={focused} color={color} />;
         },
-        tabBarActiveTintColor: '#FFFFFF',
-        tabBarInactiveTintColor: '#FFFFFF',
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: '#000000',
         tabBarShowLabel: false,
         tabBarStyle: {
-          backgroundColor: COLORS.primary,
-          borderTopWidth: 0,
-          height: 70,
-          borderTopLeftRadius: 30,
-          borderTopRightRadius: 30,
-          borderBottomLeftRadius: 0,
-          borderBottomRightRadius: 0,
+          backgroundColor: '#FFFFFF',
+          borderTopWidth: 1,
+          borderTopColor: '#EEEEEE',
+          height: 60,
           position: 'absolute',
           bottom: 0,
           left: 0,
           right: 0,
-          paddingBottom: 10,
-          paddingTop: 10,
           shadowColor: "#000",
           shadowOffset: {
             width: 0,
-            height: 2,
+            height: -2,
           },
-          shadowOpacity: 0.25,
-          shadowRadius: 3.84,
-          elevation: 5,
+          shadowOpacity: 0.1,
+          shadowRadius: 5,
+          elevation: 8,
         },
+        tabBarItemStyle: {
+          height: 60,
+          padding: 8,
+        }
       })}
     >
       <Tab.Screen 
@@ -169,6 +184,7 @@ const Navigation = () => {
               }
             }}
           />
+          <Stack.Screen name="MyAppointments" component={MyAppointments} />
         </Stack.Group>
       )}
     </Stack.Navigator>
@@ -190,13 +206,15 @@ const App = () => {
   }, []);
 
   return (
-    <NavigationContainer>
-      <AuthProvider>
-        <PetProvider>
-          <Navigation />
-        </PetProvider>
-      </AuthProvider>
-    </NavigationContainer>
+    <SafeAreaProvider>
+      <NavigationContainer>
+        <AuthProvider>
+          <PetProvider>
+            <Navigation />
+          </PetProvider>
+        </AuthProvider>
+      </NavigationContainer>
+    </SafeAreaProvider>
   );
 };
 

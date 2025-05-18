@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Image, Modal, TextInput, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, Image, Modal, TextInput, Platform, ScrollView, KeyboardAvoidingView, StatusBar } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppNavigationProp, RootStackParamList } from '../../navigation/types';
@@ -78,6 +78,7 @@ const PetSpeciesScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
+      <StatusBar backgroundColor={COLORS.primary} barStyle="light-content" />
       <View style={styles.header}>
         <TouchableOpacity 
           style={styles.backButton}
@@ -89,7 +90,7 @@ const PetSpeciesScreen = () => {
         <Text style={styles.headerSubtitle}>2/5</Text>
       </View>
 
-      <View style={styles.content}>
+      <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer}>
         <View style={styles.card}>
           <View style={styles.speciesGrid}>
             {petSpecies.map((species) => (
@@ -106,7 +107,7 @@ const PetSpeciesScreen = () => {
             ))}
           </View>
         </View>
-      </View>
+      </ScrollView>
 
       <View style={styles.buttonContainer}>
         <TouchableOpacity 
@@ -123,7 +124,10 @@ const PetSpeciesScreen = () => {
         transparent={true}
         animationType="slide"
       >
-        <View style={styles.modalContainer}>
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={styles.modalContainer}
+        >
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Alt Türü Belirtin</Text>
             
@@ -156,7 +160,7 @@ const PetSpeciesScreen = () => {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
@@ -185,6 +189,8 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+  },
+  contentContainer: {
     padding: 20,
   },
   card: {

@@ -25,6 +25,8 @@ export type RootStackParamList = {
   Main: undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
   Appointments: undefined;
+  Appointment: undefined;
+  MyAppointments: undefined;
   VetDetail: {
     vet: Veterinarian;
   };

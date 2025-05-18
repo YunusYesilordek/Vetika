@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -13,12 +13,13 @@ import {
   Platform,
   Modal,
   ImageStyle,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SIZES } from '../constants/theme';
 import { useNavigation } from '@react-navigation/native';
-import { fetchUserProfile, updateProfile, uploadProfilePhoto } from '../services/auth';
+import { fetchUserProfile, updateProfile, uploadProfilePhoto, changePassword, updateProfilePhoto } from '../services/auth';
 import * as ImagePicker from 'expo-image-picker';
 
 const AccountPrivacyScreen = () => {
@@ -28,6 +29,8 @@ const AccountPrivacyScreen = () => {
   const [profileData, setProfileData] = useState<any>(null);
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [updateKey, setUpdateKey] = useState(Date.now());
 
   // Form durumları
   const [currentPassword, setCurrentPassword] = useState('');
@@ -39,7 +42,23 @@ const AccountPrivacyScreen = () => {
   const [passwordModalVisible, setPasswordModalVisible] = useState(false);
 
   // Varsayılan avatar
-  const defaultAvatar = 'https://raw.githubusercontent.com/yunusemreyakisan/vetika-app/main/assets/avatar.png';
+  const defaultAvatar = 'https://res.cloudinary.com/dj2nuhlpz/image/upload/v1747560969/defaultpp_f8wek0.png';
+
+  // Ekranı yenileme fonksiyonu
+  const forceUpdate = () => {
+    console.log('🔄 [AccountPrivacyScreen] Ekran yenileniyor...');
+    setUpdateKey(Date.now());
+  };
+
+  // Çekme ile yenileme
+  const onRefresh = useCallback(async () => {
+    console.log('🔄 [AccountPrivacyScreen] Çekme ile yenileme başlatıldı');
+    setRefreshing(true);
+    await loadUserData();
+    forceUpdate();
+    setRefreshing(false);
+    console.log('✅ [AccountPrivacyScreen] Yenileme tamamlandı');
+  }, []);
 
   // Kullanıcı verilerini yükle
   useEffect(() => {
@@ -52,10 +71,14 @@ const AccountPrivacyScreen = () => {
 
   const loadUserData = async () => {
     try {
+      console.log('🔍 [AccountPrivacyScreen] Kullanıcı verileri yükleniyor...');
       setLoading(true);
       const data = await fetchUserProfile();
+      console.log('📄 [AccountPrivacyScreen] Alınan profil verisi:', JSON.stringify(data, null, 2));
       setProfileData(data);
+      console.log('✅ [AccountPrivacyScreen] Profil verisi state\'e yüklendi');
     } catch (error) {
+      console.error('❌ [AccountPrivacyScreen] Profil verisi yükleme hatası:', error);
       Alert.alert('Hata', 'Kullanıcı bilgileri yüklenemedi');
     } finally {
       setLoading(false);
@@ -79,6 +102,45 @@ const AccountPrivacyScreen = () => {
         {
           text: 'İptal',
           style: 'cancel',
+        },
+      ]
+    );
+  };
+  
+  // Profil fotoğrafını kaldır
+  const handleRemoveProfilePhoto = async () => {
+    Alert.alert(
+      'Profil Fotoğrafını Kaldır',
+      'Profil fotoğrafınızı kaldırmak istediğinize emin misiniz?',
+      [
+        {
+          text: 'İptal',
+          style: 'cancel',
+        },
+        {
+          text: 'Kaldır',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setImageLoading(true);
+              // Varsayılan avatarı kullanarak güncelle
+              await updateProfilePhoto(defaultAvatar);
+              
+              // Profil verilerini yenile
+              const updatedProfile = await fetchUserProfile();
+              setProfileData(updatedProfile);
+              
+              // Ekranı zorla yenile
+              forceUpdate();
+              
+              Alert.alert('Başarılı', 'Profil fotoğrafı kaldırıldı');
+            } catch (error) {
+              console.error('❌ [AccountPrivacyScreen] Fotoğraf kaldırma hatası:', error);
+              Alert.alert('Hata', 'Profil fotoğrafı kaldırılırken bir hata oluştu');
+            } finally {
+              setImageLoading(false);
+            }
+          }
         },
       ]
     );
@@ -131,21 +193,48 @@ const AccountPrivacyScreen = () => {
     }
   };
 
-  // Fotoğrafı Cloudinary'ye yükle
+  // Fotoğrafı Cloudinary'ye yükle ve profil fotoğrafını güncelle
   const uploadProfileImage = async (uri: string) => {
     try {
+      console.log('📸 [AccountPrivacyScreen] Profil fotoğrafı yükleme başlatıldı');
+      console.log('🖼️ Kaynak resim:', uri);
+      
       setImageLoading(true);
+      setImageError(false); // Hata durumunu sıfırla
+      
+      // 1. Cloudinary'ye fotoğrafı yükle ve URL al
+      console.log('🌥️ [AccountPrivacyScreen] Cloudinary\'ye yükleme başlatılıyor...');
       const photoUrl = await uploadProfilePhoto(uri);
+      console.log('✅ [AccountPrivacyScreen] Fotoğraf yüklendi:', photoUrl);
       
-      // Profil bilgilerini güncelle
-      await updateProfile({ profilePhoto: photoUrl });
+      if (!photoUrl) {
+        console.error('❌ [AccountPrivacyScreen] Fotoğraf URL alınamadı!');
+        throw new Error('Fotoğraf yüklenirken bir hata oluştu. URL alınamadı.');
+      }
       
-      // Profil verilerini yenile
-      await loadUserData();
+      // 2. API ile profil fotoğrafını güncelle
+      console.log('🔄 [AccountPrivacyScreen] Profil fotoğrafı güncelleniyor...');
+      const updateResult = await updateProfilePhoto(photoUrl);
+      console.log('📄 [AccountPrivacyScreen] Güncelleme sonucu:', JSON.stringify(updateResult));
       
+      // 3. Profil verilerini yenile
+      console.log('🔄 [AccountPrivacyScreen] Profil verileri yenileniyor...');
+      const updatedProfile = await fetchUserProfile();
+      console.log('📄 [AccountPrivacyScreen] Güncel profil verisi:', JSON.stringify(updatedProfile));
+      
+      // 4. State'i güncelle
+      console.log('🔄 [AccountPrivacyScreen] State güncelleniyor...');
+      setProfileData(updatedProfile);
+      
+      // 5. Ekranı zorla yenile
+      forceUpdate();
+      
+      console.log('✅ [AccountPrivacyScreen] Profil fotoğrafı güncelleme işlemi tamamlandı');
       Alert.alert('Başarılı', 'Profil fotoğrafınız güncellendi');
     } catch (error) {
-      Alert.alert('Hata', 'Fotoğraf yüklenirken bir hata oluştu');
+      console.error('❌ [AccountPrivacyScreen] Fotoğraf yükleme/güncelleme hatası:', error);
+      setImageError(true);
+      Alert.alert('Hata', 'Fotoğraf yüklenirken bir hata oluştu. Lütfen tekrar deneyin.');
     } finally {
       setImageLoading(false);
     }
@@ -175,15 +264,25 @@ const AccountPrivacyScreen = () => {
 
     try {
       setLoading(true);
-      await updateProfile({
+      await changePassword({
         currentPassword,
         newPassword
       });
+      
       setPasswordModalVisible(false);
       clearPasswordFields();
       Alert.alert('Başarılı', 'Şifreniz başarıyla değiştirildi');
     } catch (error) {
-      Alert.alert('Hata', 'Şifre değiştirilemedi. Mevcut şifrenizi kontrol edin.');
+      if (error instanceof Error) {
+        // Spesifik API hatalarını kontrol et
+        if (error.message.includes('mevcut şifre')) {
+          Alert.alert('Hata', 'Mevcut şifreniz doğru değil');
+        } else {
+          Alert.alert('Hata', error.message || 'Şifre değiştirilemedi. Lütfen tekrar deneyin.');
+        }
+      } else {
+        Alert.alert('Hata', 'Beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.');
+      }
     } finally {
       setLoading(false);
     }
@@ -214,7 +313,16 @@ const AccountPrivacyScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScrollView style={styles.scrollView}>
+      <ScrollView 
+        style={styles.scrollView}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[COLORS.primary]}
+          />
+        }
+      >
         {/* Profil Fotoğrafı ve İsim */}
         <View style={styles.profileSection}>
           <View style={styles.photoContainer}>
@@ -224,17 +332,32 @@ const AccountPrivacyScreen = () => {
               </View>
             ) : (
               <Image
-                source={{ uri: finalProfilePhoto }}
+                source={{ 
+                  uri: finalProfilePhoto,
+                  // Önbelleği bypass et
+                  cache: 'reload' 
+                }}
                 style={styles.profilePhoto as ImageStyle}
-                onError={() => setImageError(true)}
+                onError={() => {
+                  console.error('❌ [AccountPrivacyScreen] Resim yükleme hatası');
+                  setImageError(true);
+                }}
+                key={`profile_image_${updateKey}`}
               />
             )}
             <TouchableOpacity
-              style={styles.changePhotoButton}
-              onPress={handleChangeProfilePhoto}
-            >
-              <Ionicons name="camera" size={18} color={COLORS.white} />
-            </TouchableOpacity>
+                style={styles.changePhotoButton}
+                onPress={handleChangeProfilePhoto}
+              >
+                <Ionicons name="camera" size={18} color={COLORS.white} />
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={[styles.changePhotoButton, styles.removePhotoButton]}
+                onPress={handleRemoveProfilePhoto}
+              >
+                <Ionicons name="trash" size={18} color={COLORS.white} />
+              </TouchableOpacity>
           </View>
           <Text style={styles.profileName}>{fullName}</Text>
           <Text style={styles.profileEmail}>{profileData?.email || ''}</Text>
@@ -595,6 +718,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 3,
     borderColor: COLORS.white,
+  },
+  removePhotoButton: {
+    left: 0,
+    backgroundColor: COLORS.danger,
   },
   profileName: {
     fontSize: SIZES.large,

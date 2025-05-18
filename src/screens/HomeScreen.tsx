@@ -41,7 +41,7 @@ const HomeScreen = () => {
 
   return (
     <View style={styles.container}>
-      <StatusBar backgroundColor="#00B69B" barStyle="light-content" />
+      <StatusBar backgroundColor="#16ACBD" barStyle="light-content" />
       <ScrollView 
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -64,7 +64,7 @@ const HomeScreen = () => {
                   navigation.navigate('Appointments');
                 }}
               >
-                <Text style={styles.appointmentText}>Veteriner Randevusu</Text>
+                <Text style={styles.appointmentText}>Tek tıkla randevu al!</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -131,7 +131,7 @@ const HomeScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#16ACBD',
   },
   scrollContent: {
     flexGrow: 1,
@@ -139,56 +139,105 @@ const styles = StyleSheet.create({
   },
   header: {
     padding: 20,
-    paddingTop: 40,
+    paddingTop: 20,
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    width: '100%',
   },
   headerContent: {
     marginBottom: 20,
-  },
-  logoContainer: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 20,
-    gap: 0
+    width: '100%',
+  },
+  logoContainer: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 15,
+    alignSelf: 'center',
+    marginTop: 0,
   },
   logo: {
-    width: 75,
-    height: 75,
+    width: 100,
+    height: 100,
     resizeMode: 'contain',
-    tintColor: '#FFFFFF'
+    tintColor: '#FFFFFF',
+    marginBottom: 0,
   },
   logoText: {
     ...FONT_STYLES.h1,
     color: '#FFFFFF',
-    marginLeft: -4
+    marginTop: 0,
+    letterSpacing: 0.5,
+    textAlign: 'center',
+    fontSize: 28,
   },
   headerSubtitle: {
-    ...FONT_STYLES.body1,
-    color: '#FFFFFF',
+    ...FONT_STYLES.body2,
+    color: 'rgba(255,255,255,0.85)',
     marginBottom: 24,
     textAlign: 'center',
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '400',
+    letterSpacing: 0.1,
   },
   buttonContainer: {
-    gap: 12,
+    gap: 0,
+    alignItems: 'center',
   },
   appointmentButton: {
     backgroundColor: '#FFFFFF',
-    padding: 16,
-    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 32,
+    borderRadius: 16,
     alignItems: 'center',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.10,
+    shadowRadius: 12,
+    elevation: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(22,172,189,0.08)',
   },
   appointmentText: {
     ...FONT_STYLES.button,
     color: COLORS.primary,
+    fontWeight: 'bold',
+    fontSize: 16,
+    letterSpacing: 0.2,
+  },
+  quickAppointmentHint: {
+    color: COLORS.white,
+    fontSize: 13,
+    marginTop: 6,
+    opacity: 0.85,
+    textAlign: 'center',
+    letterSpacing: 0.1,
+  },
+  quickAppointmentHintInside: {
+    color: COLORS.primary,
+    fontSize: 12,
+    marginTop: 2,
+    opacity: 0.85,
+    textAlign: 'center',
+    letterSpacing: 0.1,
+    fontWeight: '500',
   },
   mainCard: {
     backgroundColor: '#F5F7F9',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
     paddingTop: 20,
     flex: 1,
     paddingBottom: 100,
     minHeight: '100%',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: -8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
   },
   servicesContainer: {
     padding: 20,

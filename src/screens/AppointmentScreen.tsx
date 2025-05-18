@@ -16,7 +16,6 @@ import {
   Image
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Location from 'expo-location';
 import { Ionicons, MaterialIcons, FontAwesome } from '@expo/vector-icons';
 import { COLORS, SHADOWS, FONT_STYLES } from '../constants/theme';
 import { useNavigation } from '@react-navigation/native';
@@ -175,60 +174,11 @@ const AppointmentScreen = () => {
   const filtersHeight = useRef(new Animated.Value(0)).current;
   
   useEffect(() => {
-    requestLocationPermission();
+    // Konum izni istemeden mock verileri doğrudan yükle
+    setVeterinarians(mockVeterinarians);
+    setFilteredVets(mockVeterinarians);
+    setIsLoading(false);
   }, []);
-  
-  // Konum izni isteği
-  const requestLocationPermission = async () => {
-    try {
-      setIsLoading(true);
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status === 'granted') {
-        const currentLocation = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-        setLocation(currentLocation);
-        
-        // Konum bilgisi ile mesafeleri hesaplıyoruz
-        const vetsWithDistance = mockVeterinarians.map(vet => {
-          const distance = calculateDistance(
-            currentLocation.coords.latitude,
-            currentLocation.coords.longitude,
-            vet.location.latitude,
-            vet.location.longitude
-          );
-          return {
-            ...vet,
-            distance,
-            distanceText: formatDistance(distance)
-          };
-        });
-        
-        // Mesafeye göre sıralıyoruz
-        const sortedVets = [...vetsWithDistance].sort((a, b) => 
-          (a.distance || 999) - (b.distance || 999)
-        );
-        
-        setVeterinarians(sortedVets);
-        setFilteredVets(sortedVets);
-      } else {
-        // İzin verilmediğinde mock veriyi kullanıyoruz
-        setVeterinarians(mockVeterinarians);
-        setFilteredVets(mockVeterinarians);
-        Alert.alert(
-          'Konum İzni Gerekli',
-          'Yakınınızdaki veteriner kliniklerini görebilmek için konum izni vermeniz gerekmektedir. Şu an rastgele veriler gösteriliyor.',
-          [{ text: 'Tamam' }]
-        );
-      }
-    } catch (error) {
-      console.error('Konum izni alınırken hata:', error);
-      setVeterinarians(mockVeterinarians);
-      setFilteredVets(mockVeterinarians);
-    } finally {
-      setIsLoading(false);
-    }
-  };
   
   // Filtreleme ve arama işlemleri
   useEffect(() => {
