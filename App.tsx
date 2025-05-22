@@ -34,6 +34,7 @@ import VetDetailScreen from './src/screens/VetDetailScreen';
 import VetAppointmentScreen from './src/screens/VetAppointmentScreen';
 import MyAppointments from './src/screens/MyAppointments';
 import VetDashboardScreen from './src/screens/vet/VetDashboardScreen';
+import AppointmentManagement from './src/screens/vet/AppointmentManagement';
 
 // Enable screens
 enableScreens();
@@ -199,6 +200,7 @@ const Navigation = () => {
             }}
           />
           <Stack.Screen name="MyAppointments" component={MyAppointments} />
+          <Stack.Screen name="AppointmentManagement" component={AppointmentManagement} />
         </Stack.Group>
       )}
     </Stack.Navigator>

@@ -20,6 +20,7 @@ import { Ionicons, MaterialIcons, FontAwesome } from '@expo/vector-icons';
 import { COLORS, SHADOWS, FONT_STYLES } from '../constants/theme';
 import { useNavigation } from '@react-navigation/native';
 import { AppNavigationProp } from '../navigation/types';
+import { vetClinicService } from '../services/api';
 
 const { width } = Dimensions.get('window');
 
@@ -169,15 +170,44 @@ const AppointmentScreen = () => {
     sortBy: 'distance',
     onlyOpen: false
   });
+  const [error, setError] = useState<string | null>(null);
   
   const [showFilters, setShowFilters] = useState(false);
   const filtersHeight = useRef(new Animated.Value(0)).current;
   
+  // API'dan veteriner klinikleri verisini çekme
+  const fetchVeterinarianData = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      
+      console.log('🔄 Veteriner klinikleri yükleniyor...');
+      const response = await vetClinicService.getAllClinics();
+      
+      if (response.success && response.data && response.data.length > 0) {
+        console.log(`✅ ${response.data.length} veteriner kliniği yüklendi`);
+        setVeterinarians(response.data);
+        setFilteredVets(response.data);
+      } else {
+        // API başarısız olursa mock verileri göster
+        console.warn('⚠️ API başarısız oldu, mock veriler kullanılıyor');
+        setVeterinarians(mockVeterinarians);
+        setFilteredVets(mockVeterinarians);
+        setError('Gerçek veriler yüklenemedi, örnek veriler gösteriliyor');
+      }
+    } catch (error) {
+      console.error('❌ Veri yükleme hatası:', error);
+      setVeterinarians(mockVeterinarians);
+      setFilteredVets(mockVeterinarians);
+      setError('Veriler yüklenirken bir hata oluştu, örnek veriler gösteriliyor');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  
   useEffect(() => {
-    // Konum izni istemeden mock verileri doğrudan yükle
-    setVeterinarians(mockVeterinarians);
-    setFilteredVets(mockVeterinarians);
-    setIsLoading(false);
+    // Sayfa yüklendiğinde verileri çek
+    fetchVeterinarianData();
   }, []);
   
   // Filtreleme ve arama işlemleri
@@ -296,6 +326,14 @@ const AppointmentScreen = () => {
       <Text style={styles.emptyText}>
         Arama kriterlerinize uygun veteriner bulunamadı. Lütfen farklı bir arama yapmayı deneyin.
       </Text>
+      {error && (
+        <TouchableOpacity 
+          style={styles.retryButton}
+          onPress={fetchVeterinarianData}
+        >
+          <Text style={styles.retryButtonText}>Yeniden Dene</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
   
@@ -464,6 +502,8 @@ const AppointmentScreen = () => {
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={renderEmptyComponent}
+          onRefresh={fetchVeterinarianData}
+          refreshing={isLoading}
         />
       )}
     </SafeAreaView>
@@ -706,6 +746,17 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 12,
+  },
+  retryButton: {
+    marginTop: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    backgroundColor: COLORS.primary,
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '500',
   },
 });
 

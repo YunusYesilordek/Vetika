@@ -1396,6 +1396,105 @@ export const deletePet = async (id: string): Promise<PetResponse> => {
 
 // Veteriner Klinik Servisleri
 export const vetClinicService = {
+  // Tüm veteriner kliniklerini getir
+  getAllClinics: async () => {
+    try {
+      console.log('🔄 Veteriner klinikleri alınıyor...');
+      const token = await getToken();
+      
+      if (!token) {
+        console.error('Token bulunamadı!');
+        return {
+          success: false,
+          message: 'Oturum açık değil'
+        };
+      }
+
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      };
+
+      // Doğru endpoint'i kullan
+      const endpoints = [
+        `${API_URL}/api/vet-clinics`,
+        `${API_URL}/vet-clinics`,
+        'https://vet-hub-backend.onrender.com/api/vet-clinics'
+      ];
+
+      let lastError = null;
+      for (const endpoint of endpoints) {
+        try {
+          console.log(`Endpoint deneniyor: ${endpoint}`);
+          const response = await fetch(endpoint, { headers });
+          
+          const contentType = response.headers.get('content-type');
+          if (!contentType || !contentType.includes('application/json')) {
+            console.warn(`${endpoint} için geçersiz content-type:`, contentType);
+            continue;
+          }
+
+          const data = await response.json();
+          
+          if (!response.ok) {
+            console.warn(`${endpoint} için ${response.status} hatası alındı:`, data);
+            throw new Error(data.message || `HTTP error! status: ${response.status}`);
+          }
+
+          console.log('✅ Klinik bilgileri başarıyla alındı:', data);
+          
+          if (!data.success) {
+            throw new Error('API yanıtı başarısız');
+          }
+
+          // API'den gelen verileri dönüştür
+          const clinics = data.data || [];
+          console.log(`📊 ${clinics.length} klinik bulundu:`, clinics);
+          
+          // Her klinik için veri dönüşümü
+          const processedClinics = clinics.map((clinic: any) => ({
+            id: clinic.id,
+            name: clinic.name,
+            rating: parseFloat((4 + Math.random()).toFixed(1)), // 4.0-5.0 arası rating
+            rating_count: Math.floor(Math.random() * 100) + 10,
+            address: clinic.location || 'Konum bilgisi bulunamadı',
+            location: {
+              latitude: 40.9856 + (Math.random() - 0.5) * 0.1,
+              longitude: 29.0304 + (Math.random() - 0.5) * 0.1
+            },
+            services: ['Sağlık Kontrolleri', 'Aşılama', 'Cerrahi'].slice(0, Math.floor(Math.random() * 3) + 1),
+            isOpen: Math.random() > 0.2, // %80 ihtimalle açık
+            openingHours: clinic.working_hours || '09:00 - 18:00',
+            imageUrl: clinic.photos && clinic.photos.length > 0 
+              ? clinic.photos[0] 
+              : 'https://images.unsplash.com/photo-1584796353969-5ac9d37a206f?q=80&w=200',
+            price: ['₺', '₺₺', '₺₺₺'][Math.floor(Math.random() * 3)]
+          }));
+
+          return {
+            success: true,
+            count: processedClinics.length,
+            data: processedClinics
+          };
+        } catch (error) {
+          console.error(`❌ ${endpoint} ile istek hatası:`, error);
+          lastError = error;
+        }
+      }
+
+      // Tüm endpointler başarısız oldu
+      console.error('❌ Tüm endpointler başarısız oldu!');
+      throw lastError || new Error('Veteriner klinikleri alınamadı');
+    } catch (error) {
+      console.error('❌ Klinik verileri alınamadı:', error);
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : 'Bilinmeyen hata'
+      };
+    }
+  },
+
   // Veterinerin kendi kliniğini getir
   getMyClinic: async () => {
     try {
@@ -1423,14 +1522,11 @@ export const vetClinicService = {
         'https://vet-hub-backend.onrender.com/api/vet-clinics/my-clinic'
       ];
 
-      let lastError = null;
+      let lastError: Error | null = null;
       for (const endpoint of endpoints) {
         try {
           console.log(`Endpoint deneniyor: ${endpoint}`);
-          const response = await fetch(endpoint, { 
-            method: 'GET',
-            headers 
-          });
+          const response = await fetch(endpoint, { headers });
           
           const contentType = response.headers.get('content-type');
           if (!contentType || !contentType.includes('application/json')) {
@@ -1441,8 +1537,7 @@ export const vetClinicService = {
           const data = await response.json();
           
           if (!response.ok) {
-            console.warn(`${endpoint} için ${response.status} hatası alındı:`, data);
-            throw new Error(data.message || `HTTP error! status: ${response.status}`);
+            throw new Error(`HTTP error! status: ${response.status}`);
           }
 
           console.log('✅ Klinik bilgileri başarıyla alındı:', data);
@@ -1467,7 +1562,11 @@ export const vetClinicService = {
           };
         } catch (err) {
           console.error(`${endpoint} için hata:`, err);
-          lastError = err;
+          if (err instanceof Error) {
+            lastError = err;
+          } else {
+            lastError = new Error(String(err));
+          }
           
           // Son endpoint denemesinde ve hala başarısızsa
           if (endpoint === endpoints[endpoints.length - 1]) {
