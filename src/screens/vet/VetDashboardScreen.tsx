@@ -9,11 +9,18 @@ import {
   StatusBar,
   ActivityIndicator,
   RefreshControl,
+  Alert
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
 import { vetClinicService } from '../../services/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/types';
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 interface ClinicData {
   id: number;
@@ -31,6 +38,44 @@ const VetDashboardScreen = () => {
   const [clinicData, setClinicData] = useState<ClinicData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const navigation = useNavigation<NavigationProp>();
+
+  const handleLogout = async () => {
+    Alert.alert(
+      "Çıkış Yap",
+      "Çıkış yapmak istediğinize emin misiniz?",
+      [
+        {
+          text: "İptal",
+          style: "cancel"
+        },
+        {
+          text: "Çıkış Yap",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await AsyncStorage.clear();
+              navigation.reset({
+                index: 0,
+                routes: [
+                  { name: 'Login' }
+                ],
+              });
+            } catch (error) {
+              console.error('Çıkış yapma hatası:', error);
+              Alert.alert('Hata', 'Çıkış yapılırken bir hata oluştu.');
+            }
+          }
+        }
+      ]
+    );
+  };
+
+  const handleAppointmentPress = () => {
+    console.log('Randevular butonuna basıldı');
+    // @ts-ignore
+    navigation.getParent()?.navigate('AppointmentManagement');
+  };
 
   const loadData = async () => {
     try {
@@ -83,8 +128,8 @@ const VetDashboardScreen = () => {
     </View>
   );
 
-  const QuickAccessButton = ({ icon, label }: { icon: any; label: string }) => (
-    <TouchableOpacity style={styles.quickAccessButton}>
+  const QuickAccessButton = ({ icon, label, onPress }: { icon: any; label: string; onPress?: () => void }) => (
+    <TouchableOpacity style={styles.quickAccessButton} onPress={onPress}>
       <View style={[styles.quickAccessIcon, { backgroundColor: icon.bg }]}>
         <Ionicons name={icon.name} size={24} color={icon.color} />
       </View>
@@ -102,9 +147,17 @@ const VetDashboardScreen = () => {
           <Text style={styles.welcomeText}>Hoş Geldiniz</Text>
           <Text style={styles.clinicName}>{clinicData?.name}</Text>
         </View>
-        <TouchableOpacity style={styles.settingsButton}>
-          <Ionicons name="settings-outline" size={24} color="#FFF" />
-        </TouchableOpacity>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity style={styles.settingsButton}>
+            <Ionicons name="settings-outline" size={24} color="#FFF" />
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={styles.logoutButton} 
+            onPress={handleLogout}
+          >
+            <Ionicons name="log-out-outline" size={24} color="#FFF" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView 
@@ -165,10 +218,16 @@ const VetDashboardScreen = () => {
         <View style={styles.quickAccessSection}>
           <Text style={styles.sectionTitle}>Hızlı Erişim</Text>
           <View style={styles.quickAccessGrid}>
-            <QuickAccessButton
-              icon={{ name: 'calendar-outline', color: '#20C997', bg: '#E3FAEF' }}
-              label="Randevularım"
-            />
+            <TouchableOpacity 
+              style={styles.quickAccessButton}
+              // @ts-ignore
+              onPress={() => navigation.navigate('AppointmentManagement')}
+            >
+              <View style={[styles.quickAccessIcon, { backgroundColor: '#E3FAEF' }]}>
+                <Ionicons name="calendar-outline" size={24} color="#20C997" />
+              </View>
+              <Text style={styles.quickAccessLabel}>Randevularım</Text>
+            </TouchableOpacity>
             <QuickAccessButton
               icon={{ name: 'time-outline', color: '#845EF7', bg: '#F3F0FF' }}
               label="Müsaitlik"
@@ -240,6 +299,11 @@ const styles = StyleSheet.create({
     color: '#FFF',
     marginTop: 4,
   },
+  headerButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   settingsButton: {
     width: 40,
     height: 40,
@@ -247,6 +311,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 20,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  logoutButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 0, 0, 0.15)',
   },
   content: {
     flex: 1,

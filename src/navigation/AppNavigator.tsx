@@ -13,6 +13,8 @@ import SettingsScreen from '../screens/SettingsScreen';
 import AppointmentScreen from '../screens/AppointmentScreen';
 import PetDetailsScreen from '../screens/PetDetailsScreen';
 import MyAppointments from '../screens/MyAppointments';
+import AppointmentManagement from '../screens/vet/AppointmentManagement';
+import VetDashboardScreen from '../screens/vet/VetDashboardScreen';
 
 // Mağaza Ekranları
 import ProductsScreen from '../screens/ProductsScreen';
@@ -65,8 +67,8 @@ const TabNavigator = () => (
     }}
   >
     <Tab.Screen
-      name="HomeTab"
-      component={HomeScreen}
+      name="VetDashboard"
+      component={VetDashboardScreen}
       options={{
         tabBarIcon: ({ color, size }) => (
           <Ionicons name="home-outline" size={size} color={color} />
@@ -103,6 +105,28 @@ const AppNavigator = () => (
       name="MainTabs" 
       component={TabNavigator}
       options={{ headerShown: false }}
+    />
+    <Stack.Screen 
+      name="AppointmentManagement" 
+      component={AppointmentManagement}
+      options={{
+        headerShown: true,
+        headerTitle: "Randevu Yönetimi",
+        headerTitleAlign: 'center',
+        headerTintColor: COLORS.primary,
+        headerStyle: {
+          backgroundColor: '#fff',
+          ...Platform.select({
+            android: {
+              elevation: 0
+            },
+            ios: {
+              shadowOpacity: 0
+            }
+          })
+        },
+        headerShadowVisible: false
+      }}
     />
     <Stack.Screen 
       name="AccountPrivacy" 

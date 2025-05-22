@@ -22,21 +22,22 @@ export interface Veterinarian {
 }
 
 export type RootStackParamList = {
-  Main: undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
+  AppointmentManagement: undefined;
+  AccountPrivacy: undefined;
+  PetDetails: { petId: string };
+  PetName: undefined;
+  PetSpecies: { name: string };
+  PetGender: { name: string; species: string };
+  PetAge: { name: string; species: string; gender: string };
+  PetPhoto: { name: string; species: string; gender: string; age: string };
   Appointments: undefined;
-  Appointment: undefined;
   MyAppointments: undefined;
+  Login: undefined;
+  Register: undefined;
+  VetDashboard: undefined;
   VetDetail: {
-    vet: {
-      id: string;
-      name: string;
-      address: string;
-      rating: number;
-      isOpen: boolean;
-      openingHours: string;
-      services: string[];
-    };
+    vet: Veterinarian;
   };
   VetAppointment: {
     vet: {
@@ -45,40 +46,6 @@ export type RootStackParamList = {
       address: string;
     };
   };
-  PetName: {
-    isEditing?: boolean;
-    petId?: string;
-    onUpdate?: () => Promise<void>;
-  };
-  PetSpecies: {
-    isEditing?: boolean;
-    petId?: string;
-    onUpdate?: () => Promise<void>;
-  };
-  PetGender: {
-    isEditing?: boolean;
-    petId?: string;
-    currentGender?: string;
-    onUpdate?: () => Promise<void>;
-  };
-  PetAge: {
-    isEditing?: boolean;
-    petId?: string;
-    onUpdate?: () => Promise<void>;
-    isBirthDate?: boolean;
-  };
-  PetPhoto: {
-    isEditing?: boolean;
-    petId?: string;
-    onUpdate?: () => Promise<void>;
-  };
-  PetDetails: { petId: string };
-  AccountPrivacy: undefined;
-  Login: undefined;
-  Register: undefined;
-  Home: undefined;
-  VetDashboard: undefined;
-  AppointmentManagement: undefined;
 };
 
 export type MainTabParamList = {
