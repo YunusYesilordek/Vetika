@@ -28,10 +28,22 @@ export type RootStackParamList = {
   Appointment: undefined;
   MyAppointments: undefined;
   VetDetail: {
-    vet: Veterinarian;
+    vet: {
+      id: string;
+      name: string;
+      address: string;
+      rating: number;
+      isOpen: boolean;
+      openingHours: string;
+      services: string[];
+    };
   };
   VetAppointment: {
-    vet: Veterinarian;
+    vet: {
+      id: string;
+      name: string;
+      address: string;
+    };
   };
   PetName: {
     isEditing?: boolean;
@@ -64,6 +76,9 @@ export type RootStackParamList = {
   AccountPrivacy: undefined;
   Login: undefined;
   Register: undefined;
+  Home: undefined;
+  VetDashboard: undefined;
+  AppointmentManagement: undefined;
 };
 
 export type MainTabParamList = {
@@ -72,6 +87,7 @@ export type MainTabParamList = {
   Calendar: undefined;
   Favorites: undefined;
   Profile: undefined;
+  VetDashboard: undefined;
 };
 
 export type MainTabNavigationProp = BottomTabNavigationProp<MainTabParamList>;
@@ -99,6 +115,6 @@ export type ProductsStackParamList = {
   };
 };
 
-export type AppNavigationProp = NativeStackNavigationProp<RootStackParamList>;
+export type AppNavigationProp = NavigationProp<RootStackParamList>;
 export type ShopNavigationProp = NativeStackNavigationProp<ShopStackParamList>;
 export type ProductsStackNavigationProp = NativeStackNavigationProp<ProductsStackParamList>; 

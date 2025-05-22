@@ -33,6 +33,7 @@ import AppointmentScreen from './src/screens/AppointmentScreen';
 import VetDetailScreen from './src/screens/VetDetailScreen';
 import VetAppointmentScreen from './src/screens/VetAppointmentScreen';
 import MyAppointments from './src/screens/MyAppointments';
+import VetDashboardScreen from './src/screens/vet/VetDashboardScreen';
 
 // Enable screens
 enableScreens();
@@ -80,6 +81,8 @@ const TabIcon = ({ name, focused, color }: { name: keyof typeof Ionicons.glyphMa
 };
 
 const MainTabs = () => {
+  const { user } = useAuth();
+  
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -93,6 +96,8 @@ const MainTabs = () => {
             iconName = focused ? 'paw' : 'paw-outline';
           } else if (route.name === 'Profile') {
             iconName = focused ? 'person' : 'person-outline';
+          } else if (route.name === 'VetDashboard') {
+            iconName = focused ? 'medical' : 'medical-outline';
           }
 
           return <TabIcon name={iconName} focused={focused} color={color} />;
@@ -124,18 +129,27 @@ const MainTabs = () => {
         }
       })}
     >
-      <Tab.Screen 
-        name="HomeTab" 
-        component={HomeScreen}
-      />
-      <Tab.Screen 
-        name="Pets" 
-        component={PetsScreen}
-      />
-      <Tab.Screen 
-        name="Profile" 
-        component={ProfileScreen}
-      />
+      {user?.role === 'business' ? (
+        <Tab.Screen 
+          name="VetDashboard" 
+          component={VetDashboardScreen}
+        />
+      ) : (
+        <>
+          <Tab.Screen 
+            name="HomeTab" 
+            component={HomeScreen}
+          />
+          <Tab.Screen 
+            name="Pets" 
+            component={PetsScreen}
+          />
+          <Tab.Screen 
+            name="Profile" 
+            component={ProfileScreen}
+          />
+        </>
+      )}
     </Tab.Navigator>
   );
 };
