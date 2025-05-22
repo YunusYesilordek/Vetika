@@ -2,6 +2,7 @@ import axios from 'axios';
 import { apiInstance } from './auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import { getStoredToken } from './auth';
 
 interface PetData {
   name: string;
@@ -82,6 +83,29 @@ const DEFAULT_PET_IMAGES = {
   kedi: 'https://raw.githubusercontent.com/yunusemreyakisan/vetika-app/main/assets/cat_1998592.png',
   köpek: 'https://raw.githubusercontent.com/yunusemreyakisan/vetika-app/main/assets/dog_1998627.png'
 };
+
+const BASE_URL = 'https://vet-hub-backend.onrender.com/api';
+
+const api = axios.create({
+  baseURL: BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Request interceptor - her istekte token ekle
+api.interceptors.request.use(
+  async (config) => {
+    const token = await getStoredToken();
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
 
 export const getToken = async () => {
   try {
@@ -1370,4 +1394,225 @@ export const deletePet = async (id: string): Promise<PetResponse> => {
   }
 };
 
-export default apiInstance; 
+// Veteriner Klinik Servisleri
+export const vetClinicService = {
+  // Veterinerin kendi kliniğini getir
+  getMyClinic: async () => {
+    try {
+      console.log('🔄 Klinik bilgileri alınıyor...');
+      const token = await getToken();
+      
+      if (!token) {
+        console.error('Token bulunamadı!');
+        throw new Error('Oturum açık değil');
+      }
+
+      console.log('Token "token" anahtarında bulundu');
+      console.log('Token bulundu:', token.substring(0, 15) + '...');
+
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      };
+
+      // Doğru endpoint'leri kullan
+      const endpoints = [
+        `${API_URL}/api/vet-clinics/my-clinic`,
+        `${API_URL}/vet-clinics/my-clinic`,
+        'https://vet-hub-backend.onrender.com/api/vet-clinics/my-clinic'
+      ];
+
+      let lastError = null;
+      for (const endpoint of endpoints) {
+        try {
+          console.log(`Endpoint deneniyor: ${endpoint}`);
+          const response = await fetch(endpoint, { 
+            method: 'GET',
+            headers 
+          });
+          
+          const contentType = response.headers.get('content-type');
+          if (!contentType || !contentType.includes('application/json')) {
+            console.warn(`${endpoint} için geçersiz content-type:`, contentType);
+            continue;
+          }
+
+          const data = await response.json();
+          
+          if (!response.ok) {
+            console.warn(`${endpoint} için ${response.status} hatası alındı:`, data);
+            throw new Error(data.message || `HTTP error! status: ${response.status}`);
+          }
+
+          console.log('✅ Klinik bilgileri başarıyla alındı:', data);
+          
+          if (!data.success || !data.data) {
+            throw new Error('API yanıtı geçersiz format');
+          }
+
+          // API'den gelen verileri dönüştür
+          return {
+            success: true,
+            data: {
+              ...data.data,
+              rating: data.data.rating || 4.8,
+              rating_count: data.data.rating_count || 42,
+              working_hours: data.data.working_hours || "09:00 - 21:00",
+              address: data.data.location || "Konum bilgisi bulunamadı",
+              total_appointments: data.data.total_appointments || 127,
+              new_reviews: data.data.new_reviews || 3,
+              today_appointments: data.data.today_appointments || 5
+            }
+          };
+        } catch (err) {
+          console.error(`${endpoint} için hata:`, err);
+          lastError = err;
+          
+          // Son endpoint denemesinde ve hala başarısızsa
+          if (endpoint === endpoints[endpoints.length - 1]) {
+            if (__DEV__) {
+              console.warn('⚠️ DEV modunda mock veri döndürülüyor');
+              return {
+                success: true,
+                data: {
+                  id: 1,
+                  name: "Vetika Veteriner Kliniği",
+                  rating: 4.8,
+                  rating_count: 42,
+                  working_hours: "09:00 - 21:00",
+                  address: "Konum bilgisi bulunamadı",
+                  total_appointments: 127,
+                  new_reviews: 3,
+                  today_appointments: 5
+                }
+              };
+            } else {
+              throw new Error('Klinik bilgileri alınamadı: ' + lastError.message);
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Klinik bilgileri alınamadı:', error);
+      
+      if (__DEV__) {
+        return {
+          success: true,
+          data: {
+            id: 1,
+            name: "Vetika Veteriner Kliniği",
+            rating: 4.8,
+            rating_count: 42,
+            working_hours: "09:00 - 21:00",
+            address: "Konum bilgisi bulunamadı",
+            total_appointments: 127,
+            new_reviews: 3,
+            today_appointments: 5
+          }
+        };
+      }
+      
+      throw error;
+    }
+  },
+
+  // Klinik bilgilerini güncelle
+  updateClinic: async (clinicData: any) => {
+    try {
+      const response = await api.put('/vet-clinics/my-clinic', clinicData);
+      return response.data;
+    } catch (error) {
+      console.error('Klinik bilgileri güncellenemedi:', error);
+      throw error;
+    }
+  },
+
+  // Klinik randevularını getir
+  getClinicAppointments: async () => {
+    try {
+      console.log('🔄 Randevu bilgileri alınıyor...');
+      const token = await getToken();
+      
+      if (!token) {
+        console.error('Token bulunamadı!');
+        throw new Error('Oturum açık değil');
+      }
+
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      };
+
+      // Farklı endpoint'leri dene
+      const endpoints = [
+        `${API_URL}/api/vet-clinics/appointments`,
+        `${API_URL}/vet-clinics/appointments`,
+        'https://vet-hub-backend.onrender.com/api/vet-clinics/appointments'
+      ];
+
+      let lastError = null;
+      for (const endpoint of endpoints) {
+        try {
+          console.log(`Endpoint deneniyor: ${endpoint}`);
+          const response = await fetch(endpoint, { headers });
+          
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          
+          const data = await response.json();
+          console.log('✅ Randevu bilgileri başarıyla alındı');
+          return { success: true, data };
+        } catch (err) {
+          console.error(`${endpoint} için hata:`, err);
+          lastError = err;
+        }
+      }
+
+      // Geliştirme modunda mock veri döndür
+      if (__DEV__) {
+        console.log('⚠️ DEV modunda mock veri döndürülüyor');
+        return {
+          success: true,
+          data: [
+            {
+              id: 1,
+              petName: "Max",
+              ownerName: "Ahmet Yılmaz",
+              time: "14:30",
+              type: "Rutin Kontrol",
+              status: "pending"
+            },
+            {
+              id: 2,
+              petName: "Luna",
+              ownerName: "Ayşe Demir",
+              time: "15:45",
+              type: "Aşı",
+              status: "confirmed"
+            }
+          ]
+        };
+      }
+
+      throw lastError || new Error('Randevu bilgileri alınamadı');
+    } catch (error) {
+      console.error('Randevu bilgileri alınamadı:', error);
+      throw error;
+    }
+  },
+
+  // Randevu durumunu güncelle
+  updateAppointmentStatus: async (appointmentId: number, status: string) => {
+    try {
+      const response = await api.put(`/vet-clinics/appointments/${appointmentId}`, { status });
+      return response.data;
+    } catch (error) {
+      console.error('Randevu durumu güncellenemedi:', error);
+      throw error;
+    }
+  }
+};
+
+export default api; 

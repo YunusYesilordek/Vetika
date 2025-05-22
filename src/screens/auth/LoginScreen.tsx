@@ -15,13 +15,14 @@ import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
+import { RootStackNavigationProp } from '../../navigation/types';
 
 const LoginScreen = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const navigation = useNavigation();
+  const navigation = useNavigation<RootStackNavigationProp>();
   const { login } = useAuth();
 
   const handleLogin = async () => {
@@ -32,9 +33,22 @@ const LoginScreen = () => {
 
     try {
       setIsLoading(true);
-      await login(email, password);
-      // Login başarılı olduğunda AuthContext token'ı set edecek
-      // ve navigation stack otomatik olarak Main ekranına yönlendirecek
+      const response = await login(email, password);
+      console.log("Login response:", response); // Role'ü kontrol etmek için log
+
+      if (response && response.role) {
+        if (response.role === 'business') {
+          navigation.reset({
+            index: 0,
+            routes: [{ name: 'MainTabs', params: { screen: 'VetDashboard' } }],
+          });
+        } else {
+          navigation.reset({
+            index: 0,
+            routes: [{ name: 'MainTabs', params: { screen: 'HomeTab' } }],
+          });
+        }
+      }
     } catch (error: any) {
       Alert.alert(
         'Giriş Başarısız',

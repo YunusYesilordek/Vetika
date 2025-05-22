@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { login, register, logout, getStoredToken, getStoredUser, updateProfile, uploadProfilePhoto } from '../services/auth';
+import axios from 'axios';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface User {
   id: number;
@@ -13,9 +15,10 @@ interface User {
 interface AuthContextType {
   user: User | null;
   token: string | null;
+  userRole: string | null;
   isLoading: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<{ role: string }>;
   register: (userData: { 
     name: string;
     lastName: string;
@@ -34,6 +37,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,6 +53,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (storedToken && storedUser) {
           setToken(storedToken);
           setUser(storedUser);
+          setUserRole(storedUser.role);
         }
       } catch (error) {
         console.error('Auth initialization error:', error);
@@ -71,7 +76,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (response.success) {
         setUser(response.data);
         setToken(response.data.token);
+        setUserRole(response.data.role);
         console.log('Login successful - Token set:', response.data.token);
+        await AsyncStorage.setItem('userToken', response.data.token);
+        await AsyncStorage.setItem('userRole', response.data.role);
+        return { role: response.data.role };
       } else {
         throw new Error('Login failed');
       }
@@ -103,7 +112,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (response.success) {
         setUser(response.data);
         setToken(response.data.token);
+        setUserRole(response.data.role);
         console.log('Kayıt başarılı - Token:', response.data.token);
+        await AsyncStorage.setItem('userToken', response.data.token);
+        await AsyncStorage.setItem('userRole', response.data.role);
       } else {
         throw new Error('Kayıt başarısız');
       }
@@ -122,6 +134,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await logout();
       setUser(null);
       setToken(null);
+      setUserRole(null);
+      await AsyncStorage.removeItem('userToken');
+      await AsyncStorage.removeItem('userRole');
     } catch (error: any) {
       setError(error.message || 'Çıkış yapılırken bir hata oluştu');
       throw error;
@@ -164,6 +179,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const value = {
     user,
     token,
+    userRole,
     isLoading,
     error,
     login: handleLogin,
