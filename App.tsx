@@ -9,8 +9,7 @@ import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { PetProvider } from './src/context/PetContext';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from './src/constants/theme';
-import { checkAuthStatus } from './src/services/auth';
-import { Platform, View, Text } from 'react-native';
+import { Platform, View } from 'react-native';
 import { RootStackParamList, MainTabParamList } from './src/navigation/types';
 import * as Font from 'expo-font';
 
@@ -35,6 +34,9 @@ import VetAppointmentScreen from './src/screens/VetAppointmentScreen';
 import MyAppointments from './src/screens/MyAppointments';
 import VetDashboardScreen from './src/screens/vet/VetDashboardScreen';
 import AppointmentManagement from './src/screens/vet/AppointmentManagement';
+import AvailabilityScreen from './src/screens/vet/AvailabilityScreen';
+import ClinicPhotosScreen from './src/screens/vet/ClinicPhotosScreen';
+import ServicesScreen from './src/screens/vet/ServicesScreen';
 
 // Enable screens
 enableScreens();
@@ -159,7 +161,10 @@ const Navigation = () => {
   const { token } = useAuth();
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator 
+      screenOptions={{ headerShown: false }}
+      initialRouteName={token ? "MainTabs" : "Login"}
+    >
       {!token ? (
         // Auth Stack
         <Stack.Group>
@@ -201,6 +206,9 @@ const Navigation = () => {
           />
           <Stack.Screen name="MyAppointments" component={MyAppointments} />
           <Stack.Screen name="AppointmentManagement" component={AppointmentManagement} />
+          <Stack.Screen name="Availability" component={AvailabilityScreen} />
+          <Stack.Screen name="ClinicPhotos" component={ClinicPhotosScreen} />
+          <Stack.Screen name="Services" component={ServicesScreen} />
         </Stack.Group>
       )}
     </Stack.Navigator>

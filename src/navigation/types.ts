@@ -22,30 +22,13 @@ export interface Veterinarian {
 }
 
 export type RootStackParamList = {
-  MainTabs: NavigatorScreenParams<MainTabParamList>;
-  AppointmentManagement: undefined;
-  AccountPrivacy: undefined;
-  PetDetails: { petId: string };
-  PetName: undefined;
-  PetSpecies: { name: string };
-  PetGender: { name: string; species: string };
-  PetAge: { name: string; species: string; gender: string };
-  PetPhoto: { name: string; species: string; gender: string; age: string };
-  Appointments: undefined;
-  MyAppointments: undefined;
   Login: undefined;
   Register: undefined;
-  VetDashboard: undefined;
-  VetDetail: {
-    vet: Veterinarian;
-  };
-  VetAppointment: {
-    vet: {
-      id: string;
-      name: string;
-      address: string;
-    };
-  };
+  MainTabs: undefined;
+  HomeTab: undefined;
+  Availability: undefined;
+  ClinicPhotos: undefined;
+  Services: undefined;
 };
 
 export type MainTabParamList = {

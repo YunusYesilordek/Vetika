@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,12 +8,15 @@ import {
   FlatList,
   StatusBar,
   TextInput,
+  Alert,
+  Dimensions
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SHADOWS } from '../../constants/theme';
 import { format, addDays, eachDayOfInterval } from 'date-fns';
 import { tr } from 'date-fns/locale';
+import { useNavigation } from '@react-navigation/native';
 
 // Mock randevular
 const mockAppointments = [
@@ -50,6 +53,7 @@ const mockAppointments = [
 ];
 
 const AppointmentManagement = () => {
+  const navigation = useNavigation();
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
@@ -177,9 +181,23 @@ const AppointmentManagement = () => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
       
-      {/* Header */}
+      {/* Modern Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Randevu Yönetimi</Text>
+        <View style={styles.headerTop}>
+          <TouchableOpacity 
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color="#FFF" />
+          </TouchableOpacity>
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerTitle}>Randevu Yönetimi</Text>
+            <Text style={styles.headerSubtitle}>{filteredAppointments.length} randevu</Text>
+          </View>
+          <TouchableOpacity style={styles.addButton} onPress={() => Alert.alert('Bilgi', 'Yeni randevu ekleme özelliği yakında!')}>
+            <Ionicons name="add" size={24} color="#FFF" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Arama ve Filtreleme */}
@@ -262,7 +280,11 @@ const AppointmentManagement = () => {
       </View>
 
       {/* Randevu Listesi */}
-      <ScrollView style={styles.appointmentsList}>
+      <ScrollView 
+        style={styles.appointmentsList}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
         {filteredAppointments.map((appointment) => (
           <React.Fragment key={appointment.id}>
             {renderAppointmentCard({ item: appointment })}
@@ -271,7 +293,7 @@ const AppointmentManagement = () => {
       </ScrollView>
 
       {/* Yeni Randevu Ekleme Butonu */}
-      <TouchableOpacity style={styles.addButton}>
+      <TouchableOpacity style={styles.floatingAddButton}>
         <Ionicons name="add" size={24} color="#FFFFFF" />
       </TouchableOpacity>
     </SafeAreaView>
@@ -281,17 +303,66 @@ const AppointmentManagement = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#F8F9FA',
   },
   header: {
     backgroundColor: COLORS.primary,
-    padding: 16,
+    paddingTop: 8,
+    paddingBottom: 16,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+  },
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderRadius: 22,
+    marginRight: 12,
+  },
+  headerCenter: {
+    flex: 1,
     alignItems: 'center',
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '600',
-    color: '#FFFFFF',
+    fontWeight: '700',
+    color: '#FFF',
+    textAlign: 'center',
+  },
+  headerSubtitle: {
+    fontSize: 14,
+    color: '#FFF',
+    opacity: 0.9,
+    marginTop: 2,
+    textAlign: 'center',
+  },
+  addButton: {
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderRadius: 22,
+    marginLeft: 12,
+  },
+  content: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 100, // Increased padding to fix bottom visual error
   },
   searchContainer: {
     padding: 16,
@@ -374,7 +445,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     marginBottom: 16,
-    ...SHADOWS.medium,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
   },
   appointmentHeader: {
     flexDirection: 'row',
@@ -444,7 +522,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
   },
-  addButton: {
+  floatingAddButton: {
     position: 'absolute',
     right: 16,
     bottom: 16,
@@ -454,7 +532,14 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    ...SHADOWS.large,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+    shadowOpacity: 0.3,
+    shadowRadius: 4.65,
   },
 });
 

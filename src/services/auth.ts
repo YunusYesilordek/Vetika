@@ -434,17 +434,29 @@ export const register = async (data: RegisterData): Promise<AuthResponse> => {
 
 export const logout = async () => {
   try {
-    console.log('Logging out - Removing token and user data');
+    console.log('=== LOGOUT İŞLEMİ BAŞLIYOR ===');
+    
+    // Tüm token ve kullanıcı verilerini temizle
     await AsyncStorage.removeItem('token');
+    await AsyncStorage.removeItem('userToken');
     await AsyncStorage.removeItem('user');
+    await AsyncStorage.removeItem('userRole');
     
     // Doğrulama
     const token = await AsyncStorage.getItem('token');
+    const userToken = await AsyncStorage.getItem('userToken');
     const user = await AsyncStorage.getItem('user');
-    console.log('Logout verification - Token:', token ? 'Still exists' : 'Removed');
-    console.log('Logout verification - User:', user ? 'Still exists' : 'Removed');
+    const userRole = await AsyncStorage.getItem('userRole');
+    
+    console.log('Logout verification:');
+    console.log('- Token:', token ? '❌ Hala mevcut' : '✅ Temizlendi');
+    console.log('- UserToken:', userToken ? '❌ Hala mevcut' : '✅ Temizlendi');
+    console.log('- User:', user ? '❌ Hala mevcut' : '✅ Temizlendi');
+    console.log('- UserRole:', userRole ? '❌ Hala mevcut' : '✅ Temizlendi');
+    
+    console.log('=== LOGOUT İŞLEMİ TAMAMLANDI ===');
   } catch (error) {
-    console.error('Logout error:', error);
+    console.error('❌ Logout error:', error);
     throw error;
   }
 };
