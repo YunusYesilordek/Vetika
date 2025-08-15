@@ -131,15 +131,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const handleLogout = async () => {
     try {
       setError(null);
+      setIsLoading(true);
+      
+      console.log('🔄 Logout işlemi başlatılıyor...');
+      
+      // Önce storage'ı temizle
       await logout();
+      await AsyncStorage.removeItem('userToken');
+      await AsyncStorage.removeItem('userRole');
+      
+      // Sonra state'leri temizle (sıralama önemli!)
       setUser(null);
       setToken(null);
       setUserRole(null);
-      await AsyncStorage.removeItem('userToken');
-      await AsyncStorage.removeItem('userRole');
+      
+      console.log('✅ Logout başarılı - Tüm veriler temizlendi');
     } catch (error: any) {
+      console.error('❌ Logout hatası:', error);
       setError(error.message || 'Çıkış yapılırken bir hata oluştu');
-      throw error;
+      
+      // Hata olsa bile state'leri temizle
+      setUser(null);
+      setToken(null);
+      setUserRole(null);
+    } finally {
+      setIsLoading(false);
     }
   };
 

@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/theme';
 import { vetClinicService } from '../../services/api';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAuth } from '../../context/AuthContext';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
@@ -39,6 +39,7 @@ const VetDashboardScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const navigation = useNavigation<NavigationProp>();
+  const { logout } = useAuth();
 
   const handleLogout = async () => {
     Alert.alert(
@@ -54,15 +55,11 @@ const VetDashboardScreen = () => {
           style: "destructive",
           onPress: async () => {
             try {
-              await AsyncStorage.clear();
-              navigation.reset({
-                index: 0,
-                routes: [
-                  { name: 'Login' }
-                ],
-              });
+              console.log('🔄 VetDashboard logout başlatılıyor...');
+              await logout();
+              console.log('✅ VetDashboard logout başarılı');
             } catch (error) {
-              console.error('Çıkış yapma hatası:', error);
+              console.error('❌ VetDashboard logout hatası:', error);
               Alert.alert('Hata', 'Çıkış yapılırken bir hata oluştu.');
             }
           }
@@ -141,31 +138,26 @@ const VetDashboardScreen = () => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
       
-      {/* Header */}
+      {/* Modern Header */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.welcomeText}>Hoş Geldiniz</Text>
-          <Text style={styles.clinicName}>{clinicData?.name}</Text>
-        </View>
-        <View style={styles.headerButtons}>
-          <TouchableOpacity style={styles.settingsButton}>
-            <Ionicons name="settings-outline" size={24} color="#FFF" />
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={styles.logoutButton} 
-            onPress={handleLogout}
-          >
+        <View style={styles.headerTop}>
+          <View style={styles.headerCenter}>
+            <Text style={styles.headerTitle}>Veteriner Paneli</Text>
+            <Text style={styles.headerSubtitle}>Hoş geldiniz, {clinicData?.name || 'Veteriner'}</Text>
+          </View>
+          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
             <Ionicons name="log-out-outline" size={24} color="#FFF" />
           </TouchableOpacity>
         </View>
       </View>
 
       <ScrollView 
-        style={styles.content}
+        style={styles.content} 
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
+        contentContainerStyle={styles.scrollContent}
       >
         {/* Klinik Bilgi Kartı */}
         <View style={styles.clinicCard}>
@@ -231,14 +223,17 @@ const VetDashboardScreen = () => {
             <QuickAccessButton
               icon={{ name: 'time-outline', color: '#845EF7', bg: '#F3F0FF' }}
               label="Müsaitlik"
+              onPress={() => navigation.navigate('Availability')}
             />
             <QuickAccessButton
               icon={{ name: 'medical-outline', color: '#FF6B6B', bg: '#FFF5F5' }}
               label="Hizmetler"
+              onPress={() => navigation.navigate('Services')}
             />
             <QuickAccessButton
               icon={{ name: 'images-outline', color: '#FFB144', bg: '#FFF4E6' }}
               label="Fotoğraflar"
+              onPress={() => navigation.navigate('ClinicPhotos')}
             />
           </View>
         </View>
@@ -281,36 +276,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   header: {
+    backgroundColor: COLORS.primary,
+    paddingTop: 40, // Adjust for safe area
+    paddingBottom: 16,
+    paddingHorizontal: 20,
+  },
+  headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
   },
-  welcomeText: {
-    fontSize: 14,
+  headerCenter: {
+    flex: 1,
+    marginRight: 10,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#FFF',
+    marginBottom: 4,
+  },
+  headerSubtitle: {
+    fontSize: 16,
     color: '#FFF',
     opacity: 0.9,
-  },
-  clinicName: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#FFF',
-    marginTop: 4,
-  },
-  headerButtons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  settingsButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
   },
   logoutButton: {
     width: 40,
@@ -318,17 +307,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 20,
-    backgroundColor: 'rgba(255, 0, 0, 0.15)',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
   },
   content: {
     flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 100, // Increased padding to fix bottom visual error
   },
   clinicCard: {
     backgroundColor: '#FFF',
     margin: 16,
     borderRadius: 12,
     padding: 16,
-    elevation: 2,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
   },
   clinicProfile: {
     flexDirection: 'row',
@@ -409,7 +408,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 12,
     alignItems: 'center',
-    elevation: 2,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
   },
   statIcon: {
     width: 32,
@@ -452,7 +458,14 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
     alignItems: 'center',
-    elevation: 2,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
   },
   quickAccessIcon: {
     width: 48,
